@@ -1,4 +1,21 @@
-# Deploy CleanLoop as a standalone Cloudflare Worker
+# Deploy CleanLoop
+
+## Current production: Cloudflare Pages
+
+The production URL is **[cleanloop-community.pages.dev](https://cleanloop-community.pages.dev/)**. This build uses Firebase Authentication, Pages Functions in advanced mode, a fresh D1 database, and optional Workers AI. It contains no demo roles or fixtures. The database stores original photos as private, size-limited BLOBs because R2 is not enabled on this account. Only scoped reviewers can read original evidence. An uploaded photo is limited to 1.5 MB; a database trigger caps evidence storage at 100 MB; evidence expires from reads after 30 days and is purged in bounded maintenance runs.
+
+### Build and deploy the production Pages release
+
+1. Use a Firebase web app with Google and verified email enabled, and authorize the exact production hostname in Firebase. Use the web client configuration only, not Admin SDK credentials. Save the filled configuration module outside the Git checkout; see [the example](pages-production/firebase-config.example.js).
+2. Run `node --test *.test.mjs pages-production/pages.test.mjs` and `node scripts/build-pages-production.mjs /path/to/firebase-config.js`.
+3. Create an **empty** D1 database and bind it as `CL_PROD_DB` in the Pages project's production environment. Never reuse the old sample-report database. The deployed code applies the eight repository migrations and production media tables in bounded batches on startup; only an empty database should be attached to this initial release. Verify initialization via `GET /api/production-status`.
+4. Set `AUTH_ORIGIN` to the exact HTTPS Pages origin without a trailing slash. Put the owner's verified Google sign-in email in the encrypted `CLEANLOOP_OWNER_EMAIL` setting. No email domain grants staff access. Set `CLEANLOOP_INTAKE=closed` for the first deployment. Enable the `AI` binding and `CLEANLOOP_AI_ENABLED=1` only if using the opt-in Cloudflare check; otherwise leave AI off.
+5. ZIP the **contents** of `dist/pages-production/`, keeping `index.html` and `_worker.js` at the root. Use the production **Create deployment** option for the Direct Upload Pages project. Do not copy a signed preview, test credentials, sample photos, or SQLite files into this archive.
+6. Check the exact live origin, wait for schema readiness, and verify real sign-in, admin scope, and anonymous 401/403 responses. Verify the test-login and sample-photo URLs are absent. Set `CLEANLOOP_INTAKE=open`, redeploy the verified archive, and test the live form. If needed, close intake again and redeploy; a code rollback does not restore or delete data.
+
+Pages supports the [binding types](https://developers.cloudflare.com/pages/functions/bindings/) used here. See [Cloudflare Pages Direct Upload](https://developers.cloudflare.com/pages/get-started/direct-upload/) and [Firebase token verification](https://firebase.google.com/docs/auth/admin/verify-id-tokens) for the associated provider workflows.
+
+## Earlier environments and the standalone Worker alternative
 
 ## What has actually run
 
@@ -12,7 +29,7 @@ The standalone Worker uses a **Google OAuth web client**, not Firebase. Its opti
 
 ## Full prototype on Cloudflare Pages
 
-The latest public prototype is deployed at **[cleanloop-prototype.pages.dev](https://cleanloop-prototype.pages.dev/)**. Cloudflare Pages serves the full six-language interface and static runtime assets. The same application modules and eight SQL migrations run against a temporary SQLite database in a dedicated browser Web Worker, using [sql.js](https://github.com/sql-js/sql.js). Test sign-in, the report queue, review, planning and map state behave locally. The Pages project has **no** deployed API, D1/R2 binding, Google/Firebase sign-in, or hosted AI. Map tiles are fetched from the map provider, but report and photo contents are not sent to a backend. Refresh resets submitted test reports; an explicitly saved draft can remain on the device.
+The earlier browser-only prototype is available at **[cleanloop-prototype.pages.dev](https://cleanloop-prototype.pages.dev/)**. Cloudflare Pages serves the full six-language interface and static runtime assets. The same application modules and eight SQL migrations run against a temporary SQLite database in a dedicated browser Web Worker, using [sql.js](https://github.com/sql-js/sql.js). Test sign-in, the report queue, review, planning and map state behave locally. The Pages project has **no** deployed API, D1/R2 binding, Google/Firebase sign-in, or hosted AI. Map tiles are fetched from the map provider, but report and photo contents are not sent to a backend. Refresh resets submitted test reports; an explicitly saved draft can remain on the device.
 
 To reproduce the Pages build from the repository root (Node.js 22.13+):
 

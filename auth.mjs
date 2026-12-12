@@ -143,7 +143,7 @@ export async function getUser(request,env){
  const url=new URL(request.url);
  const dev=env.DEV_AUTH==="1"&&loopback(url);
  if(u.id.startsWith("dev:")&&!dev) return null;
- const admin=(dev&&u.id==="dev:admin")||(Boolean(env.GOOGLE_ADMIN_SUB)&&u.id==="google:"+env.GOOGLE_ADMIN_SUB);
+ const admin=(dev&&u.id==="dev:admin")||(Boolean(env.GOOGLE_ADMIN_SUB)&&u.id==="google:"+env.GOOGLE_ADMIN_SUB)||(Boolean(env.CLEANLOOP_OWNER_EMAIL)&&u.id.startsWith("firebase:")&&u.email===env.CLEANLOOP_OWNER_EMAIL&&u.role==="admin");
  if(["student","faculty"].includes(u.role)&&(!u.enrolled_domain||u.hd!==u.enrolled_domain||emailParts(u.email)?.domain!==u.enrolled_domain)){
    return safeView({...u,role:"public",campus:null},admin);
  }
@@ -229,6 +229,21 @@ async function acceptInvite(env,u,d){
  RETURNING campus,role`,u.id,await digest(d.token),now(),u.email,u.id);
  if(!result) refuse(400,"Invite is expired, already used, or does not match your verified college account.");
  return json({accepted:true,role:result.role,campus:result.campus});
+}
+export async function createFirebaseSession(request,env,verified){
+ const url=new URL(request.url),email=emailParts(verified?.email);
+ if(url.origin!==env.AUTH_ORIGIN||request.headers.get('Origin')!==url.origin||!email||verified?.emailVerified!==true||
+    typeof verified.uid!=='string'||!/^[a-zA-Z0-9_-]{1,128}$/.test(verified.uid))refuse(401,'Sign in first.');
+ const uid='firebase:'+verified.uid;
+ const admin=verified.provider==='google.com'&&email.email===env.CLEANLOOP_OWNER_EMAIL;
+ // Invites still grant only the exact eligible institutional identity; domain alone grants no role.
+ const domain=verified.provider==='google.com'&&!protectedDomains.has(email.domain)?email.domain:null;
+ await run(env.DB,`INSERT INTO auth_users(id,email,hd,role) VALUES(?,?,?,?)
+   ON CONFLICT(id) DO UPDATE SET email=excluded.email,hd=excluded.hd,
+    role=CASE WHEN excluded.role='admin' THEN 'admin' WHEN auth_users.role='admin' THEN 'public' ELSE auth_users.role END,
+    campus=CASE WHEN excluded.role='admin' THEN NULL ELSE auth_users.campus END`,
+    uid,email.email,domain,admin?'admin':'public');
+ return json({ok:true},200,{'Set-Cookie':await session(request,env,uid)});
 }
 async function devLogin(req,env){
  const url=new URL(req.url);
