@@ -43,7 +43,7 @@ node --test *.test.mjs pages-production/pages.test.mjs
 
 - **Photos and location:** GPS is requested only when you ask the app to use it. Evidence and exact report pins are kept out of the shared map. Use synthetic photos and locations in local and private preview environments.
 - **AI photo check:** When configured, the optional check sends the photo to Cloudflare with opt-in, without the report pin or note. It estimates whether the photo shows waste; it does not establish authenticity, date, location, or whether a cleanup happened. An unavailable check does not block human review.
-- **Access:** Public, student, coordinator, and administrator permissions are enforced separately. A campus email alone does not grant NSS or administrator access.
+- **Access:** Public, student, coordinator, and administrator permissions are enforced separately. Saved profile details are displayed under Account; the setup questions return only after choosing **Edit profile**. Anyone can add an optional college name to their profile for grouping; it never grants access. Only administrators can create college invitations. A campus email alone does not grant NSS or administrator access.
 - **Release boundary:** Production and development use separate storage and authentication. Public users cannot use development roles; local demo data never migrates to the live service. This repository does not include production credentials, photos, or records.
 
 ## Repository guide

@@ -8,12 +8,15 @@ const json=(value,status=200)=>Response.json(value,{status,headers:{'Cache-Contr
 const q=(db,sql,...args)=>db.prepare(sql).bind(...args);
 const canonical=(url,env)=>url.protocol==='https:'&&url.origin===env.AUTH_ORIGIN;
 let initialized;
-async function schemaReady(db,schema){
+async function schemaReady(db,schema,profile){
  if(initialized===true)return true;
  await db.prepare('CREATE TABLE IF NOT EXISTS cleanloop_releases (name TEXT PRIMARY KEY)').run();
  const done=await db.prepare('SELECT name FROM cleanloop_releases').all();
  const existing=new Set(done.results.map(r=>r.name));
- if(existing.has('public-v1')){initialized=true;return true;}
+ if(existing.has('public-v1')){
+  if(!existing.has('public-v2-college'))await db.batch([...profile.map(s=>db.prepare(s)),q(db,'INSERT OR IGNORE INTO cleanloop_releases VALUES(?)','public-v2-college')]);
+  initialized=true;return true;
+ }
  const width=20;
  for(let i=0;i<schema.length;i+=width){
   const stage='public-v1:'+i;
@@ -21,8 +24,7 @@ async function schemaReady(db,schema){
   const last=i+width>=schema.length;
   await db.batch([...schema.slice(i,i+width).map(s=>db.prepare(s)),q(db,'INSERT OR IGNORE INTO cleanloop_releases VALUES(?)',stage),
    ...(last?[q(db,'INSERT OR IGNORE INTO cleanloop_releases VALUES(?)','public-v1')]:[])]);
-  if(last)initialized=true;
-  return last;
+  return false; // The next request applies the independent profile migration.
  }
  return false;
 }
@@ -48,7 +50,7 @@ async function maintain(env){
  await q(env.DB,"UPDATE reports SET screening='manual review' WHERE screening IN ('pending','processing')").run();
  await refreshHeatmap(env,at);
 }
-export function pagesHandler(core,schema,refresh){
+export function pagesHandler(core,schema,refresh,profile){
  refreshHeatmap=refresh;
  return {async fetch(request,env,ctx){
   const url=new URL(request.url),path=url.pathname;
@@ -57,10 +59,10 @@ export function pagesHandler(core,schema,refresh){
   if(!path.startsWith('/api/'))return env.ASSETS.fetch(request);
   if(!env.CL_PROD_DB||!env.CLEANLOOP_OWNER_EMAIL||!firebaseConfig.projectId)return json({error:'Production setup is not ready.'},503);
   try{
-   if(!await schemaReady(env.CL_PROD_DB,schema))return json({error:'Production setup is not ready.'},503);
+   if(!await schemaReady(env.CL_PROD_DB,schema,profile))return json({error:'Production setup is not ready.'},503);
    const local={...env,DB:env.CL_PROD_DB,PHOTOS:privateEvidence(env.CL_PROD_DB),DEV_AUTH:'0',VISION_MODEL:env.CLEANLOOP_AI_ENABLED==='1'?MODEL:undefined};
    if(path==='/api/firebase/session')return tokenExchange(request,local);
-   if(path==='/api/production-status'&&request.method==='GET')return json({release:'cleanloop-real-v1',intake:env.CLEANLOOP_INTAKE==='open',photoCheck:env.CLEANLOOP_AI_ENABLED==='1'&&Boolean(env.AI)});
+   if(path==='/api/production-status'&&request.method==='GET')return json({release:'cleanloop-real-v2',intake:env.CLEANLOOP_INTAKE==='open',photoCheck:env.CLEANLOOP_AI_ENABLED==='1'&&Boolean(env.AI)});
    const upload=request.method==='POST'&&(path==='/api/reports'||path==='/api/admin/publish-report'||path==='/api/preflight'||path.startsWith('/api/cleanup/'));
    if(upload&&env.CLEANLOOP_INTAKE!=='open')return json({error:'Report intake is not open.'},503);
    if(!env.AI||env.CLEANLOOP_AI_ENABLED!=='1'){local.AI=undefined;local.PREFLIGHT_SIGNING_KEY=undefined;}

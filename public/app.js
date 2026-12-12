@@ -1,3 +1,4 @@
+import {createProfileFlow} from './profile-flow.js';
 import {mountReportCamera,encodeCameraFrame} from './camera.js';
 'use strict';
 import {applyLanguage,installLanguage,translate,setErrorText,setAppText} from './language.js';
@@ -6,13 +7,14 @@ import {mountIntelligence} from './intelligence.js';
 import {storeDraft,loadDraft,clearSavedDraft} from './offline-drafts.js';
 import {mountPrevention} from './prevention.js';
 const $=id=>document.getElementById(id);
+const profileFlow=createProfileFlow();
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const userCopy=v=>'<span data-user-content>'+esc(v)+'</span>';
 const roles={public:'Community member',student:'NSS student',faculty:'NSS coordinator',admin:'Administrator'};
 const labels={queued:'Queued',verified:'Verified',assigned:'Assigned',evidence_submitted:'Cleanup evidence submitted',completed:'Completed',closed:'Closed',rejected:'Rejected',merged:'Merged'};
 const status=r=>labels[r.status]||String(r.status||'Unknown').replaceAll('_',' ');
 const date=v=>{const d=new Date(v||'');return Number.isFinite(+d)?d.toLocaleString('sv-SE',{year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',timeZone:'Asia/Kolkata'}):'Not recorded';};
-let member=null, dev=false, view='explore', resume='', csrf='', onboarding=0, setupName='', photo=null,key='',previewUrl='',version=0,uploading=false,map,pinMap,pinMarker,mapLayer;
+let member=null, dev=false, view='explore', resume='', csrf='', photo=null,key='',previewUrl='',version=0,uploading=false,map,pinMap,pinMarker,mapLayer;
 const city=[12.32,76.63];
 let mapTag='', preflightResult=null, preflightController=null, draftMode='report';
 const reportView=()=>view==='report'||view==='publish';
@@ -66,7 +68,7 @@ const assets=mountAssetsManagement({api,feedback,member:()=>member,onReportBin:a
 async function session(){
  const result=await api('session');
  if(member?.id!==result.user?.id){
- stopPrivate();
+ profileFlow.reset();stopPrivate();
  prevention.clear();intelligence.clear();assets.clear();
  draftReset();
  for(const id of ['mine','work','review','colleges','invite'])$(id).replaceChildren();
@@ -86,7 +88,7 @@ async function go(next,{focus=true}={}){
  if(!['explore','report','publish','mine','work','review','assets','profile'].includes(next))return;
  if((next==='publish'&&member?.role!=='admin')||(next==='review'&&!staff())||(next==='assets'&&!staff()&&member?.role!=='student')||(next==='work'&&member?.role!=='student'))next='profile';
  if(['report','publish'].includes(next)&&draftMode!==next){if(uploading)return;draftReset();draftMode=next;}
- if(next!==view){reportCamera.stop();stopPrivate();feedback();}
+ if(next!==view){if(view==='profile')profileFlow.reset();reportCamera.stop();stopPrivate();feedback();}
  view=next;
  for(const section of document.querySelectorAll('.view'))section.hidden=section.id!=='view-'+(next==='publish'?'report':next);
  for(const btn of document.querySelectorAll('nav [data-view]')){if(btn.dataset.view===next)btn.setAttribute('aria-current','page');else btn.removeAttribute('aria-current');}
@@ -447,6 +449,17 @@ $('review').addEventListener('click',e=>{
  image.src=blob;image.dataset.url=blob;image.dataset.kind=kind;image.alt=kind==='after'?'After cleanup evidence':'Before cleanup evidence';image.className='private-media';host.append(image);
  });
 });
+async function drawCollegeGroups(){
+ const u=member,root=$('declared-college-groups');
+ if(!root||u?.role!=='admin'||view!=='profile')return;
+ try{
+  const {groups}=await api('college-groups');
+  if(root!==$('declared-college-groups')||member?.id!==u.id||member.role!=='admin')return;
+  root.innerHTML=groups.length?'<dl class="college-groups">'+groups.map(g=>
+   '<div><dt data-user-content>'+esc(g.name)+'</dt><dd><span>'+esc(g.members)+'</span> <span>profiles</span></dd></div>'
+  ).join('')+'</dl>':'<p>No college names added yet.</p>';
+ }catch(e){if(root.isConnected)setErrorText(root,e.message);}
+}
 async function renderAccount(){
  const a=$('account'), c=$('colleges'), i=$('invite');c.hidden=true;i.hidden=true;
  if(!member){
@@ -454,16 +467,61 @@ async function renderAccount(){
  return;
  }
  const u=member;
- a.innerHTML=`<p><span class="tag">${esc(roles[u.role]||u.role)}</span> <span class="muted" data-user-content>${esc(u.email||'')}</span></p><div class="wizard"><p class="eyebrow">PROFILE · STEP ${onboarding===0?'1':'2'} OF 2</p><h2>${onboarding===0?'What should we call you?':'What city are you in?'}</h2><form id="profile-form"><label for="profile-value">${onboarding===0?'Name or nickname':'City only'}</label><input maxlength="80" id="profile-value" autocomplete="${onboarding===0?'name':'address-level2'}" value="${esc(onboarding===0?(setupName||u.name):u.city)}"><div class="actions"><button class="primary">${onboarding===0?'Next':'Save profile'}</button>${onboarding===1?'<button id="profile-back" type="button">Back</button>':''}</div></form><p class="muted small">No age, gender, or street address is needed.</p></div>`;
- $('profile-back')?.addEventListener('click',()=>{onboarding=0;renderAccount().then(()=>$('profile-value')?.focus()).catch(err=>feedback(err.message,true));});
- $('profile-form').addEventListener('submit',e=>{
- e.preventDefault();busy(e.submitter,async()=>{
- if(onboarding===0){setupName=$('profile-value').value.trim();onboarding=1;await renderAccount();$('profile-value').focus();return;}
- await api('profile',{name:setupName,city:$('profile-value').value.trim()});onboarding=0;setupName='';await session();await renderAccount();feedback('Profile saved.');
+ const profile=profileFlow.read(u);
+ const title=`<p><span class="tag">${esc(roles[u.role]||u.role)}</span> <span class="muted" data-user-content>${esc(u.email||'')}</span></p>`;
+ if(profile.mode==='summary'){
+  a.innerHTML=title+`<div class="form-step"><h2>Saved profile</h2><dl class="profile-summary">
+   <div><dt>Name or nickname</dt><dd data-user-content>${esc(profile.name)}</dd></div>
+   <div><dt>City</dt><dd>${profile.city?userCopy(profile.city):'Not recorded'}</dd></div>
+  </dl><button id="edit-profile" type="button">Edit profile</button></div>`;
+ }else{
+  const name=profile.step===0;
+  a.innerHTML=title+`<div class="wizard"><p class="eyebrow">PROFILE · STEP ${profile.step+1} OF 2</p>
+   <h2>${name?'What should we call you?':'What city are you in?'}</h2>
+   <form id="profile-form"><label for="profile-value">${name?'Name or nickname':'City only'}</label>
+   <input maxlength="80" id="profile-value" autocomplete="${name?'name':'address-level2'}" ${name?'required':''} value="${esc(name?profile.name:profile.city)}">
+   <div class="actions"><button class="primary">${name?'Next':'Save profile'}</button>
+   ${name?'':'<button id="profile-back" type="button">Back</button>'}
+   ${profile.canCancel?'<button id="cancel-profile" type="button">Cancel editing</button>':''}
+   </div></form><p class="muted small">No age, gender, or street address is needed.</p></div>`;
+ }
+
+ a.insertAdjacentHTML('beforeend',`<div class="form-step"><h2>My college</h2>
+ <p class="small muted">Optional. Administrators use this name to group profiles. It does not grant NSS or staff access.</p>
+ <form id="declared-college-form"><label for="declared-college">College name (optional)</label>
+ <input id="declared-college" maxlength="120" value="${esc(u.collegeName||'')}" placeholder="Enter your college name">
+ <button type="submit">Save college</button></form></div>`);
+ $('declared-college-form').addEventListener('submit',e=>{
+  e.preventDefault();busy(e.submitter,async()=>{
+   const name=$('declared-college').value.trim();
+   const saved=await api('profile/college',{collegeName:name});
+   if(view!=='profile'||member?.id!==u.id)return;
+   member={...member,collegeName:saved.collegeName};$('declared-college').value=saved.collegeName;
+   feedback(saved.collegeName?'College saved.':'College removed.');
+   if(member.role==='admin')await drawCollegeGroups();
+  });
  });
+ const focusAfter=id=>{const ready=renderAccount();$(id)?.focus();return ready;};
+ $('edit-profile')?.addEventListener('click',()=>{profileFlow.edit(u);focusAfter('profile-value').catch(e=>feedback(e.message,true));});
+ $('cancel-profile')?.addEventListener('click',()=>{profileFlow.reset();focusAfter('edit-profile').catch(e=>feedback(e.message,true));});
+ $('profile-back')?.addEventListener('click',()=>{profileFlow.back($('profile-value').value);focusAfter('profile-value').catch(e=>feedback(e.message,true));});
+ $('profile-form')?.addEventListener('submit',e=>{
+  e.preventDefault();busy(e.submitter,async()=>{
+   const text=$('profile-value').value;
+   if(profile.step===0){
+    if(!profileFlow.next(text)){feedback('Enter a display name.',true);return;}
+    feedback();await focusAfter('profile-value');return;
+   }
+   const payload=profileFlow.payload(text);
+   if(!payload)return;
+   const saved=await api('profile',payload);
+   if(view!=='profile'||member?.id!==u.id)return;
+   member={...member,...saved.user};profileFlow.reset();
+   await focusAfter('edit-profile');feedback('Profile saved.');
+  });
  });
  const token=hrefToken();
- if(token){
+ if(token&&u.role==='public'){
  i.hidden=false;i.innerHTML='<section class="callout"><h2>College invitation</h2><p>Accept only if you expect this invitation and signed in with the invited address.</p><button id="accept">Accept invitation</button></section>';
  $('accept').addEventListener('click',e=>busy(e.currentTarget,async()=>{
  await api('invites/accept',{token});
@@ -471,17 +529,20 @@ async function renderAccount(){
  await session();await renderAccount();feedback('Invitation accepted.');
  }));
  }
- if(!staff())return;
+ if(u.role!=='admin')return;
  const {colleges}=await api('colleges');
  if(view!=='profile'||member?.id!==u.id)return;
  c.hidden=false;
- c.innerHTML=`<section class="callout"><h2>College setup</h2><ul>${colleges.map(x=>`<li>${esc(x.name)} · ${esc(x.domain)}</li>`).join('')}</ul>
+ c.innerHTML=`<section class="callout"><details><summary>Profiles grouped by college</summary>
+ <p class="small muted">These names are chosen by users. Counts do not confirm enrollment.</p>
+ <div id="declared-college-groups"></div></details></section><section class="callout"><h2>College setup</h2><ul>${colleges.map(x=>`<li>${esc(x.name)} · ${esc(x.domain)}</li>`).join('')}</ul>
  ${u.role==='admin'?'<form id="college-form"><label>College name<input name="name" maxlength="100" required></label><label>College email domain<input name="domain" maxlength="120" placeholder="example.edu" required></label><button>Add college</button></form>':''}
  ${colleges.length?`<form id="invite-form"><h3>Create an invitation link</h3><p class="small muted">No email is sent. Treat the private, single-use link like a password.</p>
  <label>College<select name="campus" required>${colleges.map(x=>`<option value="${esc(x.id)}">${esc(x.name)}</option>`).join('')}</select></label>
  <label>Invitee email<input name="email" type="email" maxlength="254" required></label><label>Role<select name="role"><option value="student">NSS student</option>${u.role==='admin'?'<option value="faculty">Faculty coordinator</option>':''}</select></label><button>Create unsent link</button>
  <div id="invite-output" hidden><label>Private invite link<input class="invite-code" id="invite-link" readonly></label><button id="copy-link" type="button">Copy link</button></div></form>`:''}
  </section>`;
+ void drawCollegeGroups();
  $('college-form')?.addEventListener('submit',e=>{e.preventDefault();busy(e.submitter,async()=>{
  const f=new FormData(e.target);await api('colleges',{name:f.get('name').trim(),domain:f.get('domain').trim()});await renderAccount();feedback('College added.');
  });});
@@ -513,6 +574,6 @@ $('account').addEventListener('click',e=>{
 });
 $('signout').addEventListener('click',e=>busy(e.currentTarget,async()=>{
  await clearSavedDraft(member?.id).catch(()=>{});
- await api('logout',{});draftReset();draftMode='report';stopPrivate();onboarding=0;setupName='';resume='';await session();await go('explore');feedback('Signed out.');
+ await api('logout',{});draftReset();draftMode='report';stopPrivate();profileFlow.reset();resume='';await session();await go('explore');feedback('Signed out.');
 }));
 (async()=>{try{await languageReady;await session();await go(hrefToken()?'profile':'explore',{focus:false});}catch(e){$('identity').textContent='Offline';feedback(e.message,true);}})();

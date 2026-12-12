@@ -13,7 +13,7 @@ await cp('public',out,{recursive:true});
 const core=await readFile('dist/server/index.js','utf8');
 // Simulate a cookie only inside the Worker without using forbidden network cookie headers.
 await writeFile(resolve(out,'prototype-core.js'),core.replaceAll('Set-Cookie','X-Prototype-Session').replaceAll('headers.get("Cookie")','headers.get("X-Prototype-Cookie")'));
-const migrations=['0000_auth','0001_reports','0002_heatmap','0003_nss-matching','0004_interventions','0005_preflight','0006_hotspots','0007_assets_management'];
+const migrations=['0000_auth','0001_reports','0002_heatmap','0003_nss-matching','0004_interventions','0005_preflight','0006_hotspots','0007_assets_management','0008_college_profiles'];
 const schema=await Promise.all(migrations.map(f=>readFile('drizzle/'+f+'.sql','utf8')));
 await writeFile(resolve(out,'prototype-schema.js'),'export const schema='+JSON.stringify(schema)+';\n');
 await cp('prototype/engine.js',resolve(out,'prototype-engine.js'));

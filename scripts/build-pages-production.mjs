@@ -27,7 +27,8 @@ schema.push(...(await readFile('pages-production/schema.sql','utf8')).split('-->
 let handler=await readFile('pages-production/pages.mjs','utf8');
 handler=handler.replace(/^import .+\n/gm,'');
 worker+='const firebaseConfig='+JSON.stringify(client)+';\nconst {verifyFirebaseToken,verifyFirebaseAccount}=__firebase_verifier;\nconst {privateEvidence}=__private_evidence;\nconst {createFirebaseSession}=__auth;\n'+handler.replace(/^export function /m,'function ');
-worker+='\nexport default pagesHandler(__worker.coreWorker,'+JSON.stringify(schema)+',__heatmap.refreshHeatmap);\n';
+const profile=(await readFile('drizzle/0008_college_profiles.sql','utf8')).split('--> statement-breakpoint').map(s=>s.trim()).filter(Boolean);
+worker+='\nexport default pagesHandler(__worker.coreWorker,'+JSON.stringify(schema)+',__heatmap.refreshHeatmap,'+JSON.stringify(profile)+');\n';
 await mkdir(out,{recursive:true});
 await cp('public',out,{recursive:true});
 for(const f of ['sample-before.jpg','sample-after.jpg','layout-check.html'])await rm(resolve(out,f),{force:true});

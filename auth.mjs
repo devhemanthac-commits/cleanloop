@@ -130,20 +130,25 @@ async function verifiedGoogle(token,nonce,id){
  return {id:"google:"+val.sub,sub:val.sub,email:email.email,hd:claimedHD===email.domain?claimedHD:null};
 }
 
-const safeView=(u,isAdmin=false)=>u?({id:u.id,email:u.email,name:u.name,city:u.city,
+const safeView=(u,isAdmin=false)=>u?({id:u.id,email:u.email,name:u.name,city:u.city,collegeName:u.college_name??"",
  role:isAdmin?"admin":u.role==="admin"?"public":u.role,campus:isAdmin?null:u.role==="admin"?null:u.campus}):null;
+function isAdminIdentity(u,env,dev){
+ if(!u)return false;
+ return (dev&&u.id==="dev:admin")||(Boolean(env.GOOGLE_ADMIN_SUB)&&u.id==="google:"+env.GOOGLE_ADMIN_SUB)||
+  (Boolean(env.CLEANLOOP_OWNER_EMAIL)&&u.id.startsWith("firebase:")&&u.email===env.CLEANLOOP_OWNER_EMAIL&&u.role==="admin");
+}
 export async function getUser(request,env){
  const origin=allowedOrigin(new URL(request.url),env);
  if(!origin) return null;
  const token=cookieValue(request,SESSION);
  if(!token) return null;
- const u=await first(env.DB,`SELECT u.*,c.domain AS enrolled_domain FROM auth_sessions s
- JOIN auth_users u ON u.id=s.uid LEFT JOIN auth_colleges c ON c.id=u.campus WHERE s.digest=? AND s.expiry>?`,await digest(token),now());
+ const u=await first(env.DB,`SELECT u.*,c.domain AS enrolled_domain,p.name AS college_name FROM auth_sessions s
+ JOIN auth_users u ON u.id=s.uid LEFT JOIN auth_colleges c ON c.id=u.campus LEFT JOIN auth_college_profiles p ON p.uid=u.id WHERE s.digest=? AND s.expiry>?`,await digest(token),now());
  if(!u) return null;
  const url=new URL(request.url);
  const dev=env.DEV_AUTH==="1"&&loopback(url);
  if(u.id.startsWith("dev:")&&!dev) return null;
- const admin=(dev&&u.id==="dev:admin")||(Boolean(env.GOOGLE_ADMIN_SUB)&&u.id==="google:"+env.GOOGLE_ADMIN_SUB)||(Boolean(env.CLEANLOOP_OWNER_EMAIL)&&u.id.startsWith("firebase:")&&u.email===env.CLEANLOOP_OWNER_EMAIL&&u.role==="admin");
+ const admin=isAdminIdentity(u,env,dev);
  if(["student","faculty"].includes(u.role)&&(!u.enrolled_domain||u.hd!==u.enrolled_domain||emailParts(u.email)?.domain!==u.enrolled_domain)){
    return safeView({...u,role:"public",campus:null},admin);
  }
@@ -192,18 +197,17 @@ async function callback(req,env,origin){
 const recognized=new Map([
  ["/auth/google",["GET"]],["/auth/callback",["GET"]],
  ["/api/logout",["POST"]],["/api/profile",["POST"]],["/api/colleges",["GET","POST"]],
- ["/api/invites",["POST"]],["/api/invites/accept",["POST"]],["/api/dev/login",["POST"]]
+ ["/api/profile/college",["POST"]],["/api/college-groups",["GET"]],["/api/invites",["POST"]],["/api/invites/accept",["POST"]],["/api/dev/login",["POST"]]
 ]);
 function requireRole(u,...roles){
  if(!u) refuse(401,"Sign in first.");
  if(roles.length&&!roles.includes(u.role)) refuse(403,"This action is not available to your role.");
 }
 const invitedRoles=new Set(["faculty","student"]);
-const allowedFaculties=(u,campus,role)=>u.role==="admin"||(u.role==="faculty"&&u.campus===campus&&role==="student");
 const protectedDomains=new Set(["gmail.com","googlemail.com","hotmail.com","outlook.com","yahoo.com","icloud.com","proton.me","protonmail.com"]);
 async function createInvite(env,u,d,origin){
- requireRole(u,"admin","faculty");
- if(typeof d.campus!=="string"||!short.test(d.campus)||!invitedRoles.has(d.role)||!allowedFaculties(u,d.campus,d.role))
+ requireRole(u,"admin");
+ if(typeof d.campus!=="string"||!short.test(d.campus)||!invitedRoles.has(d.role))
    refuse(403,"You cannot invite that role or campus.");
  const college=await first(env.DB,"SELECT domain FROM auth_colleges WHERE id=?",d.campus);
  const email=emailParts(d.email);
@@ -216,17 +220,22 @@ async function createInvite(env,u,d,origin){
  ]);
  return json({inviteUrl:origin+"/#invite="+raw},201);
 }
-async function acceptInvite(env,u,d){
+async function acceptInvite(env,u,d,dev){
  requireRole(u,"public");
  if(typeof d.token!=="string"||!ticket.test(d.token)) refuse(400,"Invalid or expired invite.");
+ const hash=await digest(d.token);
+ const issuer=await first(env.DB,`SELECT person.id,person.email,person.role FROM auth_invites AS invitation
+  JOIN auth_users person ON person.id=invitation.created_by
+  WHERE invitation.digest=? AND invitation.expiry>? AND invitation.accepted_by IS NULL`,hash,now());
+ if(!isAdminIdentity(issuer,env,dev))refuse(400,"Invalid or expired invite.");
  const result=await first(env.DB,`UPDATE auth_invites
  SET accepted_by=?
- WHERE digest=? AND expiry>? AND accepted_by IS NULL AND email=? AND EXISTS (
+ WHERE digest=? AND expiry>? AND accepted_by IS NULL AND email=? AND created_by=? AND EXISTS (
   SELECT 1 FROM auth_users person JOIN auth_colleges college ON college.id=auth_invites.campus
   WHERE person.id=? AND person.role='public' AND person.campus IS NULL
   AND person.email=auth_invites.email AND person.hd=college.domain
   AND substr(person.email,instr(person.email,'@')+1)=college.domain)
- RETURNING campus,role`,u.id,await digest(d.token),now(),u.email,u.id);
+ RETURNING campus,role`,u.id,hash,now(),u.email,issuer.id,u.id);
  if(!result) refuse(400,"Invite is expired, already used, or does not match your verified college account.");
  return json({accepted:true,role:result.role,campus:result.campus});
 }
@@ -284,13 +293,31 @@ export async function authRoute(request,env,path,user){
     await run(env.DB,"UPDATE auth_users SET name=?,city=? WHERE id=?",name,city,user.id);
     return json({user:{...user,name,city}});
   }
+  if(path==="/api/profile/college"){
+    requireRole(user);
+    const data=await form(request);
+    const entered=safeText(data.collegeName??"",120);
+    const name=entered.normalize("NFKC").replace(/\s+/gu," ").trim();
+    const key=name.toLocaleLowerCase("en-IN");
+    if(name.length>120||key.length>120)refuse(400,"Invalid text.");
+    if(!name)await run(env.DB,"DELETE FROM auth_college_profiles WHERE uid=?",user.id);
+    else await run(env.DB,`INSERT INTO auth_college_profiles(uid,name,group_key) VALUES(?,?,?)
+      ON CONFLICT(uid) DO UPDATE SET name=excluded.name,group_key=excluded.group_key`,user.id,name,key);
+    return json({collegeName:name});
+  }
+  if(path==="/api/college-groups"){
+    requireRole(user,"admin");
+    const groups=await all(env.DB,`SELECT MIN(name) AS name,COUNT(*) AS members FROM auth_college_profiles
+       GROUP BY group_key ORDER BY members DESC,name LIMIT 150`);
+    return json({groups});
+  }
   if(path==="/api/invites"){
-    requireRole(user,"admin","faculty");
+    requireRole(user,"admin");
     return await createInvite(env,user,await form(request),origin);
   }
   if(path==="/api/invites/accept"){
     requireRole(user,"public");
-    return await acceptInvite(env,user,await form(request));
+    return await acceptInvite(env,user,await form(request),env.DEV_AUTH==="1"&&loopback(url));
   }
   requireRole(user,"admin","faculty");
   if(request.method==="GET"){

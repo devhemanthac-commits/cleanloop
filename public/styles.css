@@ -157,3 +157,7 @@ input.visually-hidden{
 .camera-panel{margin:.7rem 0;padding:.7rem;border:1px solid var(--line);border-radius:.7rem;background:#eef3e9}
 .camera-panel video{display:block;inline-size:min(100%,32rem);max-block-size:48vh;aspect-ratio:4/3;object-fit:contain;background:#102e25;border-radius:.55rem}
 .camera-panel .actions{margin:.55rem 0 0}
+.college-groups{margin:.55rem 0}
+.college-groups div{display:flex;justify-content:space-between;gap:.7rem;padding:.35rem 0;border-bottom:1px solid var(--line)}
+.college-groups dt{min-inline-size:0;overflow-wrap:anywhere}
+.college-groups dd{margin:0;text-align:right;flex-shrink:0;color:var(--muted)}

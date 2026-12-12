@@ -24,7 +24,7 @@ const types={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=
 export async function localEnv({dbPath=':memory:',imageDir=null,ai=null,allMigrations=false}={}){
  const sqlite=new DatabaseSync(dbPath);
  sqlite.exec('PRAGMA foreign_keys=ON');
- const core=['0000_auth','0001_reports','0002_heatmap','0003_nss-matching','0004_interventions'];
+ const core=['0000_auth','0001_reports','0002_heatmap','0003_nss-matching','0004_interventions','0008_college_profiles'];
  const later=['0005_preflight','0006_hotspots','0007_assets_management'];
  sqlite.exec('CREATE TABLE IF NOT EXISTS _local_migrations(name TEXT PRIMARY KEY)');
  const applied=sqlite.prepare('SELECT 1 FROM _local_migrations WHERE name=?');
