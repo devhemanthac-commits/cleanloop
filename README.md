@@ -9,7 +9,7 @@ NSS students and coordinators use the same app to verify hotspots, organize clea
 
 ## What CleanLoop does
 
-- **Report waste:** Take or choose a photo, add a location using GPS or a map pin, and send it for review. You can save a draft on the device and submit it later; it never uploads itself.
+- **Report waste:** Take a photo with the in-app camera or choose an existing photo, add a location using GPS or a map pin, and send it for review. You can save a draft on the device and submit it later; it never uploads itself.
 - **Track cleanup:** Residents see their own report status and completion date, without seeing evidence photos. NSS coordinators can review reports in their scope, assign cleanups, and review before-and-after evidence.
 - **Explore the shared map:** See approximate areas for verified hotspots and confirmed public bins. A separate administrator publishing flow requires deliberate confirmation and a recorded reason.
 - **Organize local work:** NSS students can propose cleanup projects or adopt zones. Coordinators can review proposals, log inspections, and manage the confirmed-bin registry. Public bin labels link to the bin rather than to private records.

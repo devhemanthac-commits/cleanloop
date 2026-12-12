@@ -1,3 +1,4 @@
+import {mountReportCamera,encodeCameraFrame} from './camera.js';
 'use strict';
 import {applyLanguage,installLanguage,translate,setErrorText,setAppText} from './language.js';
 import {mountAssetsManagement} from './assets-management.js';
@@ -85,7 +86,7 @@ async function go(next,{focus=true}={}){
  if(!['explore','report','publish','mine','work','review','assets','profile'].includes(next))return;
  if((next==='publish'&&member?.role!=='admin')||(next==='review'&&!staff())||(next==='assets'&&!staff()&&member?.role!=='student')||(next==='work'&&member?.role!=='student'))next='profile';
  if(['report','publish'].includes(next)&&draftMode!==next){if(uploading)return;draftReset();draftMode=next;}
- if(next!==view){stopPrivate();feedback();}
+ if(next!==view){reportCamera.stop();stopPrivate();feedback();}
  view=next;
  for(const section of document.querySelectorAll('.view'))section.hidden=section.id!=='view-'+(next==='publish'?'report':next);
  for(const btn of document.querySelectorAll('nav [data-view]')){if(btn.dataset.view===next)btn.setAttribute('aria-current','page');else btn.removeAttribute('aria-current');}
@@ -248,7 +249,7 @@ function drawReport(){
  syncPreflight();applyLanguage(view);
 }
 function draftReset(){
- version++;photo=null;key='';clearPreflight();if(previewUrl)URL.revokeObjectURL(previewUrl);previewUrl='';
+ reportCamera.stop();version++;photo=null;key='';clearPreflight();if(previewUrl)URL.revokeObjectURL(previewUrl);previewUrl='';
  $('report-form').reset();$('preview').hidden=true;$('preview').removeAttribute('src');$('pin-map').hidden=true;$('use-map-center').hidden=true;
  if(pinMarker){pinMarker.remove();pinMarker=null;}
  setAppText($('photo-note'),'No photo selected.');$('pin-note').textContent='Choose GPS, tap the map, or enter coordinates.';$('upload').hidden=true;
@@ -270,8 +271,8 @@ $('restore-device-draft').addEventListener('click',e=>busy(e.currentTarget,async
  $('report-note').value=draft.note;
  syncPreflight();feedback('Draft restored. Confirm the evidence permission before sending.');
 }));
-for(const id of ['camera-photo','pick-photo'])$(id).addEventListener('change',async e=>{
- const file=e.target.files[0];if(!file||uploading)return;
+async function acceptReportPhoto(file,onError=()=>{}){
+ if(!file||uploading||!reportView())return;
  const turn=++version;
  photo=null;key='';clearPreflight();$('preview').hidden=true;setAppText($('photo-note'),'Preparing photo…');
  try{
@@ -279,8 +280,20 @@ for(const id of ['camera-photo','pick-photo'])$(id).addEventListener('change',as
  if(previewUrl)URL.revokeObjectURL(previewUrl);
  photo=data;key=crypto.randomUUID();previewUrl=URL.createObjectURL(photo);$('preview').src=previewUrl;$('preview').hidden=false;
  setAppText($('photo-note'),'Photo ready · '+Math.ceil(data.size/1024)+' KB. Embedded metadata removed.');syncPreflight();
- }catch(err){if(turn===version){setErrorText($('photo-note'),err.message);e.target.value='';}}
+ }catch(err){if(turn===version){setErrorText($('photo-note'),err.message);onError();}}
+}
+const reportCamera=mountReportCamera({
+ open:$('camera-photo'),panel:$('camera-panel'),video:$('camera-video'),capture:$('camera-capture'),close:$('camera-close'),status:$('camera-status'),
+ getMedia:navigator.mediaDevices?.getUserMedia?.bind(navigator.mediaDevices),
+ save:acceptReportPhoto,encode:encodeCameraFrame,canOpen:()=>!!member&&reportView()&&!uploading,canCapture:()=>!!member&&reportView()&&!uploading
 });
+$('pick-photo').addEventListener('change',e=>{
+ reportCamera.stop();
+ void acceptReportPhoto(e.target.files[0],()=>{e.target.value='';});
+});
+document.querySelector('label[for="pick-photo"]').addEventListener('click',()=>reportCamera.stop());
+window.addEventListener('pagehide',()=>reportCamera.stop());
+
 
 $('sample-photo').addEventListener('click',e=>busy(e.currentTarget,async()=>{
  if(!dev||!member||uploading)return;
@@ -315,6 +328,7 @@ $('report-form').addEventListener('submit',e=>{
  const verifiedReason=$('publish-reason').value.trim();
  if(view==='publish'&&(!publish||!$('publish-confirm').checked||!verifiedReason))throw Error('Independently verify the evidence and enter a reason before publishing.');
  if(!publish&&result?.status==='unrelated'&&!$('preflight-override').checked)throw Error('Choose a different photo or request human review explicitly.');
+ reportCamera.stop();
  const owner=member.id;
  const checkedPhotoHeaders=!publish&&result?{...(result.token?{'X-Preflight-Token':result.token}:{}),...(result.status==='unrelated'?{'X-Preflight-Override':'1'}:{})}:{};
  uploading=true;

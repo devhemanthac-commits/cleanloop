@@ -16,7 +16,7 @@ for(const id of ids){
  bundle+='const '+varName(id)+'=(()=>{\n'+s+'\nreturn {'+exports.join(',')+'};\n})();\n';
 }
 const assets={};
-for(const [f,type] of Object.entries({'index.html':'text/html; charset=utf-8','layout-check.html':'text/html; charset=utf-8','styles.css':'text/css; charset=utf-8','app.js':'text/javascript; charset=utf-8','prevention.js':'text/javascript; charset=utf-8','offline-drafts.js':'text/javascript; charset=utf-8','intelligence.js':'text/javascript; charset=utf-8','assets-management.js':'text/javascript; charset=utf-8','local-qr.js':'text/javascript; charset=utf-8','language.js':'text/javascript; charset=utf-8',...Object.fromEntries(languageModules.map(name=>[name+'.js','text/javascript; charset=utf-8'])),'sample-before.jpg':'image/jpeg','sample-after.jpg':'image/jpeg'})){
+for(const [f,type] of Object.entries({'index.html':'text/html; charset=utf-8','layout-check.html':'text/html; charset=utf-8','styles.css':'text/css; charset=utf-8','app.js':'text/javascript; charset=utf-8','camera.js':'text/javascript; charset=utf-8','prevention.js':'text/javascript; charset=utf-8','offline-drafts.js':'text/javascript; charset=utf-8','intelligence.js':'text/javascript; charset=utf-8','assets-management.js':'text/javascript; charset=utf-8','local-qr.js':'text/javascript; charset=utf-8','language.js':'text/javascript; charset=utf-8',...Object.fromEntries(languageModules.map(name=>[name+'.js','text/javascript; charset=utf-8'])),'sample-before.jpg':'image/jpeg','sample-after.jpg':'image/jpeg'})){
  const encoding=type==='image/jpeg'?'base64':'utf8';
  assets[f==='index.html'?'/':'/'+f]={type,encoding,body:readFileSync('public/'+f,encoding)};
 }

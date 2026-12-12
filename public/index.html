@@ -61,7 +61,12 @@
 <div id="report-auth"></div>
 <form id="report-form" hidden>
 <div class="form-step"><div class="step-title"><span class="step-no">1</span><div><h2>Add evidence</h2><p class="muted small">Use a test photo. Avoid faces, plates and street addresses.</p></div></div>
-<div class="actions"><label class="file-button" for="camera-photo">Take photo</label><input id="camera-photo" class="visually-hidden" type="file" accept="image/*" capture="environment"><label class="file-button" for="pick-photo">Choose a photo</label><input id="pick-photo" class="visually-hidden" type="file" accept="image/*"></div>
+<div class="actions"><button id="camera-photo" type="button" aria-controls="camera-panel" aria-expanded="false">Take photo</button><label class="file-button" for="pick-photo">Choose a photo</label><input id="pick-photo" class="visually-hidden" type="file" accept="image/*"></div>
+<div id="camera-panel" class="camera-panel" hidden>
+<video id="camera-video" autoplay muted playsinline hidden aria-label="Live camera preview"></video>
+<p id="camera-status" class="small" role="status"></p>
+<div class="actions"><button id="camera-capture" type="button" class="primary" disabled>Capture photo</button><button id="camera-close" type="button">Close camera</button></div>
+</div>
 <button id="sample-photo" type="button">Use sample photo + Mysuru pin</button> <a href="/sample-after.jpg" download>Get sample after-photo</a><img id="preview" alt="Your report photo preview" hidden><p id="photo-note" class="small muted" role="status">No photo selected.</p>
 <div id="preflight" class="callout" hidden>
 <p><strong>Optional AI photo check</strong></p><p class="small muted" id="preflight-privacy">If you opt in, the photo is sent to Cloudflare for a relevance check before you submit. Your pin and note aren’t sent with this check. This is not proof the photo is genuine.</p>

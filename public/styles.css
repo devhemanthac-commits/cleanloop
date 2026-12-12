@@ -154,3 +154,6 @@ input.visually-hidden{
 :is(:lang(kn),:lang(hi),:lang(mr),:lang(gu),:lang(bn)) h1,:is(:lang(kn),:lang(hi),:lang(mr),:lang(gu),:lang(bn)) h2,:is(:lang(kn),:lang(hi),:lang(mr),:lang(gu),:lang(bn)) .eyebrow{letter-spacing:0;line-height:1.35}
 :is(:lang(kn),:lang(hi),:lang(mr),:lang(gu),:lang(bn)) button,:is(:lang(kn),:lang(hi),:lang(mr),:lang(gu),:lang(bn)) .button,:is(:lang(kn),:lang(hi),:lang(mr),:lang(gu),:lang(bn)) .file-button{line-height:1.45}
 :is(:lang(kn),:lang(hi),:lang(mr),:lang(gu),:lang(bn)) .hero h1{max-inline-size:100%;font-size:clamp(1.9rem,5.2vw,3.5rem)}
+.camera-panel{margin:.7rem 0;padding:.7rem;border:1px solid var(--line);border-radius:.7rem;background:#eef3e9}
+.camera-panel video{display:block;inline-size:min(100%,32rem);max-block-size:48vh;aspect-ratio:4/3;object-fit:contain;background:#102e25;border-radius:.55rem}
+.camera-panel .actions{margin:.55rem 0 0}
