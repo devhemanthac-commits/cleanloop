@@ -10,18 +10,24 @@
 
 The standalone Worker uses a **Google OAuth web client**, not Firebase. Its optional Llama pre-check can use a native Workers AI binding instead of the preview's private gateway.
 
-## Public demo deployment
+## Full prototype on Cloudflare Pages
 
-The [public CleanLoop demo](https://cleanloop-public-demo.sunnyscout1024.chatgpt.site/) is hosted as a separate **static Site**. It reuses CleanLoop's styles and six language catalogs. Its report, review, completion and map-state changes run in the browser with synthetic data only, and a refresh resets the example. There are no API endpoints, Google sign-in, evidence uploads, GPS permissions, D1/R2 bindings, or AI calls for this demo. The existing private preview and earlier Cloudflare Pages pilot remain separate and unchanged.
+The latest public prototype is deployed at **[cleanloop-prototype.pages.dev](https://cleanloop-prototype.pages.dev/)**. Cloudflare Pages serves the full six-language interface and static runtime assets. The same application modules and eight SQL migrations run against a temporary SQLite database in a dedicated browser Web Worker, using [sql.js](https://github.com/sql-js/sql.js). Test sign-in, the report queue, review, planning and map state behave locally. The Pages project has **no** deployed API, D1/R2 binding, Google/Firebase sign-in, or hosted AI. Map tiles are fetched from the map provider, but report and photo contents are not sent to a backend. Refresh resets submitted test reports; an explicitly saved draft can remain on the device.
 
-To rebuild and deploy the public demo elsewhere:
+To reproduce the Pages build from the repository root (Node.js 22.13+):
 
 ```sh
-node --test demo/demo.test.mjs
-node scripts/build-public-demo.mjs
+mkdir -p /tmp/cleanloop-sql
+npm pack sql.js@1.13.0 --pack-destination /tmp/cleanloop-sql
+tar -xzf /tmp/cleanloop-sql/sql.js-1.13.0.tgz -C /tmp/cleanloop-sql
+node scripts/build-browser-prototype.mjs /tmp/cleanloop-sql/package
+cd dist/prototype
+zip -r ../cleanloop-prototype.zip .
 ```
 
-Publish **only `dist/demo/`** to an HTTPS static host such as Cloudflare Pages. No secrets, databases, build dependencies or environment variables are needed. Serve at the root of an origin because the HTML uses root-relative asset paths. Verify the published URL without signing in, choose a language, load and submit the sample, then confirm that the sample appears on the map only after verification. Keep production deployment separate using the Worker guide below.
+In Cloudflare **Workers & Pages**, use **Create application → Continue to Pages → Drag and drop your files** to create a Direct Upload project, or create a new production deployment in the existing Direct Upload project. Upload the ZIP, with **`index.html` at its root**, then select **Deploy site**. Do not upload the repository root, SQLite database files, old preview artifacts or secret files. No environment variables are needed for this static build. For the exact current flow, see [Cloudflare Pages Direct Upload](https://developers.cloudflare.com/pages/get-started/direct-upload/).
+
+After deployment, open the stable Pages URL without signing in. Test each language, choose the Community test role, submit a synthetic report and verify it as a test administrator. Confirm refresh starts a new session. The earlier short demo and production Worker instructions below serve different purposes.
 
 ### How the existing preview was assembled
 

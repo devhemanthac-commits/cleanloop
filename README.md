@@ -3,7 +3,7 @@
 CleanLoop helps communities report waste and track what happens after they report it.  
 NSS students and coordinators use the same app to verify hotspots, organize cleanups, and plan bin placement.
 
-**[Try CleanLoop live →](https://cleanloop-public-demo.sunnyscout1024.chatgpt.site/)** No sign-in required. Choose a language, add the sample photo, submit a report, then use **Review** to verify it and see it appear on the demo map. The demo uses sample data only and resets when refreshed. It does not accept real reports.
+**[Try the full CleanLoop prototype on Cloudflare Pages](https://cleanloop-prototype.pages.dev/)**. Choose any of the six languages. Open **Account** to select a test role, then try reporting, reviewer decisions, the map, and NSS tools. No personal account or real data is needed. Submitted reports and photos stay in your tab and reset when you refresh; an explicitly saved draft stays on your device. Hosted AI and real sign-in are not enabled in this public prototype.
 
 ![CleanLoop home screen with report and cleanup tracking actions](docs/screenshots/home.jpg)
 
@@ -54,7 +54,8 @@ node --test *.test.mjs
 | [`worker.mjs`](worker.mjs) and root modules | API, role checks, reporting, planning, and screening |
 | [`drizzle/`](drizzle/) | Ordered database migrations |
 | [`scripts/`](scripts/) and [`support/local-adapter.mjs`](support/local-adapter.mjs) | Local server, packaging, and local test adapters |
-| [`demo/`](demo/) | Public, synthetic walkthrough; separate from the production Worker |
+| [`prototype/`](prototype/) | Browser-local adapter for the full Cloudflare Pages prototype |
+| [`demo/`](demo/) | Earlier short, synthetic walkthrough |
 | `*.test.mjs` | Automated workflow, privacy, deployment-guard, and translation tests |
 
 See [PLAN.md](PLAN.md) for the project plan, [DEPLOY.md](DEPLOY.md) for deployment and release checks, and [CLAUDE.md](CLAUDE.md) for contributor guidance.
