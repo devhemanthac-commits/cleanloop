@@ -1,0 +1,40 @@
+name = "cleanloop-next"
+main = "production.mjs"
+compatibility_date = "2026-12-11"
+workers_dev = true
+
+[assets]
+directory = "./public"
+binding = "ASSETS"
+run_worker_first = true
+
+[vars]
+AUTH_ORIGIN = "https://YOUR-VERIFIED-WORKER-HOST"
+EVIDENCE_MODE = "disabled"
+PILOT_CAMPUS = ""
+PILOT_BOUNDS = ""
+
+[[d1_databases]]
+binding = "DB"
+database_name = "cleanloop-next-db"
+database_id = "SEPARATE-D1-ID"
+migrations_dir = "drizzle"
+
+[[r2_buckets]]
+binding = "PHOTOS"
+bucket_name = "cleanloop-next-private-evidence"
+
+[[queues.producers]]
+binding = "REPORT_QUEUE"
+queue = "cleanloop-next-review"
+
+[[queues.consumers]]
+queue = "cleanloop-next-review"
+max_batch_size = 5
+max_retries = 3
+
+[triggers]
+crons = ["*/5 * * * *", "0,30 * * * *"]
+
+[ai]
+binding = "AI"

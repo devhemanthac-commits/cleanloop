@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>CleanLoop · Waste to cleanup</title><meta name="description" content="Report waste and follow a cleanup with CleanLoop.">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
+<link rel="stylesheet" href="/styles.css">
+<script defer src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script><script type="module" src="/app.js"></script>
+</head><body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="topbar">
+  <div class="shell bar">
+    <a class="brand" href="#explore" data-view="explore"><svg class="brand-mark" viewBox="0 0 32 32" aria-hidden="true"><path d="M24 9c-2.2-2.2-5.1-3.1-8.2-2.7C11.4 7 8 10.9 8 15.5m0 0-2.8-2.8M8 15.5l2.8-2.8M8 23c2.2 2.2 5.1 3.1 8.2 2.7 4.4-.7 7.8-4.8 7.8-9.4m0 0 2.8 2.8M24 16.3l-2.8 2.8" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg><span>CleanLoop</span></a>
+    <div class="identity">
+      <span class="demo-pill">Private test</span>
+      <div class="locale"><label class="visually-hidden" for="language">Language</label><select id="language" aria-label="Language">
+        <option value="en" lang="en" data-user-content>English</option>
+        <option value="hi" lang="hi" data-user-content>हिन्दी</option>
+        <option value="kn" lang="kn" data-user-content>ಕನ್ನಡ</option>
+        <option value="mr" lang="mr" data-user-content>मराठी</option>
+        <option value="gu" lang="gu" data-user-content>ગુજરાતી</option>
+        <option value="bn" lang="bn" data-user-content>বাংলা</option>
+      </select></div>
+      <span id="identity" class="role-pill">Connecting…</span>
+      <button id="signout" type="button" hidden>Sign out</button>
+    </div>
+  </div>
+</header>
+<main class="shell" id="main" tabindex="-1">
+<nav class="workspace-nav" aria-label="Workspace"><button data-view="explore" aria-current="page">Explore</button><button data-view="report">Report waste</button><button data-view="publish" hidden>Publish verified report</button><button data-view="mine">My reports</button><button data-view="work" hidden>My cleanup work</button><button data-view="review" hidden>Review</button><button data-view="assets" hidden>Zones &amp; bins</button><button data-view="profile">Account</button></nav>
+<p class="small notice">Staging environment. Use test photos and locations, not personal or identifiable data. Do not touch hazardous waste.</p>
+<div id="feedback" class="feedback" role="status" aria-live="polite" hidden></div>
+<section id="view-explore" class="view" aria-labelledby="home-title">
+<div class="hero">
+  <div class="hero-copy">
+    <p class="eyebrow"><span class="eyebrow-dot"></span> COMMUNITY CLEANUP</p>
+    <h1 id="home-title">A cleaner street starts here.</h1>
+    <p>Spot waste, mark the location, and follow the cleanup. Only verified hotspots make it onto the shared map.</p>
+    <div class="hero-actions"><button type="button" class="primary" data-view="report">Report waste</button><button type="button" data-view="mine">Track my reports</button></div>
+  </div>
+  <div class="hero-visual" aria-hidden="true">
+    <svg class="map-illustration" viewBox="0 0 360 270" width="360" height="270" focusable="false">
+      <path d="M21 177 181 105 336 176 178 248Z" fill="#abc1ab" opacity=".4"/>
+      <path d="M26 148 180 79 331 147v20l-152 74L26 168z" fill="#71937a"/>
+      <path d="M26 148 179 221v20L26 168z" fill="#809b79"/>
+      <path d="M26 148 180 73 331 147 179 221z" fill="#edf5d9" stroke="#173e34" stroke-width="2"/>
+      <path d="m46 150 44 20 47-23-45-21zm116 35 44 20 94-47-45-21zM175 89l89 41-51 25-89-41z" fill="#cadcb3"/>
+      <path d="m56 134 94 44 26-12 102 48M109 108l42 20 24-11 122 56M67 171l59-30 26 11 65-32 39 18 30-14" fill="none" stroke="#f9fbec" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+      <path d="m59 159 60 29 45-22 44 21 91-45" fill="none" stroke="#467863" stroke-width="2" stroke-dasharray="4 7" stroke-linecap="round"/>
+      <ellipse cx="187" cy="147" rx="48" ry="20" fill="#ecae63" opacity=".27"/>
+      <ellipse cx="187" cy="147" rx="33" ry="13" fill="#e89348" opacity=".32"/>
+      <ellipse cx="187" cy="147" rx="19" ry="7" fill="#dd7b36" opacity=".55"/>
+      <g class="illustration-pin"><path d="M187 152c-4-7-20-21-20-35a20 20 0 1 1 40 0c0 14-16 28-20 35Z" fill="#1a5e4c" stroke="#10382f" stroke-width="2"/><circle cx="187" cy="117" r="6" fill="#e8f5da"/></g>
+      <circle cx="112" cy="170" r="5" fill="#3f8061" stroke="#f3faec" stroke-width="2"/>
+      <circle cx="244" cy="165" r="5" fill="#3f8061" stroke="#f3faec" stroke-width="2"/>
+    </svg>
+  </div>
+</div>
+<div class="process-row" aria-label="How a report works"><span><b>01</b> Report a spot</span><span><b>02</b> Staff verify</span><span><b>03</b> Track cleanup</span></div>
+<div class="panel map-panel"><div class="heading"><div><h2>Hotspots &amp; bins</h2><p class="small muted">Approximate verified areas and bin locations. No private photos or identities.</p></div><button id="nearby">Find near me</button></div>
+<div id="bin-scan" hidden></div><div id="map" role="region" aria-label="Map of verified hotspots and bins"></div><p id="map-summary" class="muted small" role="status">Loading shared map…</p><details><summary>Read map locations as a list</summary><div id="map-text-list"><p>No verified locations loaded yet.</p></div></details><p class="small muted">Orange circles: hotspot areas. Green points: bins. The external basemap shows the area you view; this app does not track you in the background.</p></div></section>
+<section id="view-report" class="view" aria-labelledby="report-title" hidden><div class="panel">
+<p class="eyebrow" id="report-eyebrow">NEW REPORT</p><h1 id="report-title">Report waste</h1><p id="report-intro">Use one photo, a location and an optional landmark. Staff check reports before they appear on the shared map.</p>
+<div id="report-auth"></div>
+<form id="report-form" hidden>
+<div class="form-step"><div class="step-title"><span class="step-no">1</span><div><h2>Add evidence</h2><p class="muted small">Use a test photo. Avoid faces, plates and street addresses.</p></div></div>
+<div class="actions"><label class="file-button" for="camera-photo">Take photo</label><input id="camera-photo" class="visually-hidden" type="file" accept="image/*" capture="environment"><label class="file-button" for="pick-photo">Choose a photo</label><input id="pick-photo" class="visually-hidden" type="file" accept="image/*"></div>
+<button id="sample-photo" type="button">Use sample photo + Mysuru pin</button> <a href="/sample-after.jpg" download>Get sample after-photo</a><img id="preview" alt="Your report photo preview" hidden><p id="photo-note" class="small muted" role="status">No photo selected.</p>
+<div id="preflight" class="callout" hidden>
+<p><strong>Optional AI photo check</strong></p><p class="small muted" id="preflight-privacy">If you opt in, the photo is sent to Cloudflare for a relevance check before you submit. Your pin and note aren’t sent with this check. This is not proof the photo is genuine.</p>
+<label class="consent"><input id="preflight-consent" type="checkbox" aria-describedby="preflight-privacy"> Check this photo with Cloudflare AI</label>
+<p id="preflight-status" class="small" role="status" aria-live="polite"></p>
+<label class="consent" id="preflight-override-row" hidden><input id="preflight-override" type="checkbox"> Request human review anyway</label>
+</div></div>
+<div class="form-step"><div class="step-title"><span class="step-no">2</span><div><h2>Set the location</h2><p class="muted small">GPS is optional and requested only when you tap it.</p></div></div>
+<div class="actions"><button type="button" id="report-gps">Use device location</button><button type="button" id="map-pin">Drop a map pin</button></div>
+<div id="pin-map" hidden role="region" aria-label="Choose the report location on the map"></div><button type="button" id="use-map-center" hidden>Use map centre as pin</button>
+<div class="pair"><div><label for="latitude">Latitude</label><input id="latitude" type="number" step="any" min="-90" max="90" required></div><div><label for="longitude">Longitude</label><input id="longitude" type="number" step="any" min="-180" max="180" required></div></div>
+<p id="pin-note" class="small muted" role="status">Choose GPS, tap the map, or enter coordinates.</p>
+<label for="report-note">Landmark or note (optional)</label><input maxlength="180" id="report-note" placeholder="e.g. Near the park gate"></div>
+<div class="form-step"><label class="consent"><input type="checkbox" id="consent" required> <span id="report-consent-text">Save this test photo and pin privately for staff review.</span></label>
+<div id="publish-fields" class="callout verified-publish" hidden>
+<p><strong>Administrator verification</strong></p><p class="small muted">Publishing adds an approximate hotspot to the shared map. The evidence photo stays private.</p>
+<label for="publish-reason">Verification reason</label><input id="publish-reason" maxlength="240" disabled>
+<label class="consent"><input id="publish-confirm" type="checkbox" disabled> I independently checked the location and evidence, and confirm publication.</label>
+</div>
+<div class="actions"><button type="submit" id="report-submit" class="primary">Send for review</button><button type="button" id="discard">Discard draft</button></div>
+<div class="actions" id="draft-controls"><button id="save-device-draft" type="button">Save draft on this device</button><button id="restore-device-draft" type="button">Resume saved draft</button></div><div id="upload" hidden><progress id="progress" max="100" aria-label="Upload progress"></progress><p id="upload-status" class="small" role="status"></p></div><p class="small muted">You can explicitly save this draft on your device for 24 hours. It is never sent automatically. Avoid saving drafts on shared devices.</p></div></form></div></section>
+<section id="view-mine" class="view" aria-labelledby="mine-title" hidden><div class="panel"><p class="eyebrow">PERSONAL TRACKER</p><h1 id="mine-title">My reports</h1><p>Track your submissions and cleanup dates. Original photos are not displayed here.</p><div id="mine"></div></div></section>
+<section id="view-work" class="view" aria-labelledby="work-title" hidden><div class="panel"><p class="eyebrow">NSS STUDENT</p><h1 id="work-title">My cleanup work</h1><p>When an assigned cleanup is done, send one after-photo for coordinator review.</p><div id="work"></div><div id="nss-work"></div></div></section>
+<section id="view-review" class="view" aria-labelledby="review-title" hidden><div class="panel"><p class="eyebrow">AUTHORIZED STAFF</p><h1 id="review-title">Review &amp; cleanup</h1><p>Screening is advisory. It cannot prove a photo’s authenticity, time or location. A staff decision controls verification.</p><div id="review"></div><div id="nss-prevention"></div><div id="hotspot-tools"></div><div id="assets-tools"></div><div id="nss-docs"></div></div></section>
+<section id="view-assets" class="view" hidden aria-labelledby="assets-title"><h1 id="assets-title">Zones and bins</h1><div id="assets-workspace"></div></section>
+<section id="view-profile" class="view" aria-labelledby="account-title" hidden><div class="panel"><p class="eyebrow">CLEANLOOP ACCOUNT</p><h1 id="account-title">Account</h1><div id="account"></div><div id="invite" hidden></div><div id="colleges" hidden></div></div></section>
+</main><footer class="shell">CleanLoop staging · Test data only. No invite emails or payments are sent.</footer>
+</body></html>

@@ -1,0 +1,77 @@
+import assert from 'node:assert/strict';
+import {readFile} from 'node:fs/promises';
+import {localEnv} from '../support/local-adapter.mjs';
+const origin='http://127.0.0.1:8789';
+const source=await readFile('dist/server/index.js','utf8');
+const {default:app}=await import('data:text/javascript;base64,'+Buffer.from(source).toString('base64'));
+const {env,sqlite}=await localEnv(),wait=[];
+for(const f of ['0005_preflight','0006_hotspots','0007_assets_management'])sqlite.exec((await readFile('drizzle/'+f+'.sql','utf8')).replaceAll('--> statement-breakpoint',''));
+const fetch=(path,{method='GET',cookie,body,headers}={})=>app.fetch(new Request(origin+path,{method,body,headers:{...headers,...(cookie?{Cookie:cookie}:{}),...(method==='POST'?{Origin:origin}:{})}}),env,{waitUntil(p){wait.push(p);}});
+const post=(path,data,cookie)=>fetch(path,{method:'POST',body:JSON.stringify(data),cookie,headers:{'Content-Type':'application/json'}});
+const login=async role=>{
+ const r=await post('/api/dev/login',{role});
+ assert.equal(r.status,200);
+ const ck=r.headers.get('set-cookie');
+ assert.ok(ck.includes('HttpOnly'));
+ return ck.split(';')[0];
+};
+assert.equal((await app.fetch(new Request('https://other.example/'),env,{waitUntil(){}})).status,403);
+assert.match(await (await fetch('/')).text(),/type="module" src="\/app.js"/);
+assert.match(await (await fetch('/app.js')).text(),/mountPrevention/);
+const scene=await (await fetch('/api/map')).json();
+assert.equal(scene.cells.length,2);
+assert.equal(scene.bins.length,1);
+assert.equal((await fetch('/api/planning')).status,401);
+const user=await login('public');
+const id=crypto.randomUUID();
+const pic=await (await fetch('/sample-before.jpg')).arrayBuffer();
+const submit=await fetch('/api/reports',{method:'POST',cookie:user,body:pic,headers:{'Content-Type':'image/jpeg','X-Report-Key':id,'X-Latitude':'12.33','X-Longitude':'76.64','X-Evidence-Consent':'1'}});
+assert.equal(submit.status,201);
+const report=(await submit.json()).report;
+await Promise.all(wait);
+assert.equal((await fetch('/api/evidence/'+report.id,{cookie:user})).status,403);
+const faculty=await login('faculty');
+assert.equal((await fetch('/api/evidence/'+report.id,{cookie:faculty})).status,200);
+const review=await post('/api/review',{id:report.id,action:'verify',reason:'Verified synthetic smoke test'},faculty);
+assert.equal(review.status,200);
+const plan=await (await fetch('/api/planning?budget=6000&unitCost=2000&radiusM=300',{cookie:faculty})).json();
+assert.equal(plan.simulation.budget,6000);
+assert.ok(plan.candidates.length>0);
+const hs=await (await fetch('/api/hotspots',{cookie:faculty})).json();
+assert.ok(hs.hotspots.length>=2);
+assert.equal((await fetch('/api/hotspots',{cookie:user})).status,403);
+const bin=await (await fetch('/api/bins/registry/seed-bin')).json();
+assert.ok(bin.bin.name);assert.ok(!('maintainer' in bin.bin));
+assert.equal((await fetch('/api/zones',{cookie:faculty})).status,200);
+assert.equal((await fetch('/api/documentation?format=csv',{cookie:user})).status,403);
+const printed=await fetch('/api/documentation?kind=evidence&report='+report.id,{cookie:faculty});
+assert.equal(printed.status,200);assert.match(await printed.text(),/Before evidence/);
+console.log('Private preview artifact passed: exact-origin restriction, module boot, test roles, photo upload, evidence ACL, review, and populated planning.');
+const knModule=await fetch('/kannada.js');
+assert.equal(knModule.status,200);
+assert.match(await knModule.text(),/ಫೋಟೋ ತೆಗೆಯಿರಿ/);
+const knPrint=await fetch('/api/documentation?kind=evidence&lang=kn&report='+report.id,{cookie:faculty});
+assert.equal(knPrint.status,200);
+assert.match(await knPrint.text(),/<html lang="kn">.*ಮುಂಚಿನ ಸಾಕ್ಷ್ಯ/s);
+assert.equal((await fetch('/api/documentation?kind=evidence&lang=kn&report='+report.id,{cookie:user})).status,403);
+for(const [lang,file,script] of [
+ ['hi','hindi',/[\u0900-\u097F]/],['mr','marathi',/[\u0900-\u097F]/],
+ ['gu','gujarati',/[\u0A80-\u0AFF]/],['bn','bengali',/[\u0980-\u09FF]/]
+]){
+ const module=await fetch('/'+file+'.js');
+ assert.equal(module.status,200);
+ assert.match(module.headers.get('Content-Type'),/javascript/);
+ assert.match(await module.text(),script);
+ const doc=await fetch('/api/documentation?kind=monthly&lang='+lang,{cookie:faculty});
+ assert.equal(doc.status,200);
+ const text=await doc.text();
+ assert.ok(text.includes('<html lang="'+lang+'">'));
+ assert.match(text.match(/<h1>(.*?)<\/h1>/)?.[1],script);
+ const denied=await fetch('/api/documentation?kind=monthly&lang='+lang,{cookie:user});
+ assert.equal(denied.status,403);
+ assert.match((await denied.json()).error,script);
+ const csv=await fetch('/api/documentation?kind=monthly&format=csv&lang='+lang,{cookie:faculty});
+ assert.equal(csv.status,200);
+ assert.match((await csv.text()).split('\r\n')[0],script);
+}
+console.log('All six locales render on the compiled artifact; localized exports still enforce staff permissions.');

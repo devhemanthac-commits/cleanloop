@@ -1,0 +1,17 @@
+.local-data/
+.wrangler/
+.openai/
+dist/
+node_modules/
+.env
+.env.*
+.dev.vars
+.dev.vars.*
+wrangler.toml
+wrangler.production.toml
+*.sqlite
+*.sqlite-wal
+*.sqlite-shm
+*.pem
+*.key
+.DS_Store
