@@ -1,0 +1,4 @@
+.brand-mark{display:inline-grid;place-items:center;line-height:1;font-size:1.4rem}
+.demo-map{overflow:hidden;border:1px solid #c7d8cc;border-radius:.8rem;background:#e9f0e2}
+.demo-map svg{inline-size:100%;block-size:clamp(145px,25vw,190px)}
+#sample-preview{inline-size:min(100%,400px);block-size:auto;border-radius:.75rem}

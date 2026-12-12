@@ -10,6 +10,19 @@
 
 The standalone Worker uses a **Google OAuth web client**, not Firebase. Its optional Llama pre-check can use a native Workers AI binding instead of the preview's private gateway.
 
+## Public demo deployment
+
+The [public CleanLoop demo](https://cleanloop-public-demo.sunnyscout1024.chatgpt.site/) is hosted as a separate **static Site**. It reuses CleanLoop's styles and six language catalogs. Its report, review, completion and map-state changes run in the browser with synthetic data only, and a refresh resets the example. There are no API endpoints, Google sign-in, evidence uploads, GPS permissions, D1/R2 bindings, or AI calls for this demo. The existing private preview and earlier Cloudflare Pages pilot remain separate and unchanged.
+
+To rebuild and deploy the public demo elsewhere:
+
+```sh
+node --test demo/demo.test.mjs
+node scripts/build-public-demo.mjs
+```
+
+Publish **only `dist/demo/`** to an HTTPS static host such as Cloudflare Pages. No secrets, databases, build dependencies or environment variables are needed. Serve at the root of an origin because the HTML uses root-relative asset paths. Verify the published URL without signing in, choose a language, load and submit the sample, then confirm that the sample appears on the map only after verification. Keep production deployment separate using the Worker guide below.
+
 ### How the existing preview was assembled
 
 1. The earlier Pages pilot shipped the older web build with Firebase handling sign-in. It remains separate; this repository does not change that deployment.

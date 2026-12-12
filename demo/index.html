@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>CleanLoop public demo</title><meta name="description" content="Try CleanLoop with sample data. No account or real uploads.">
+<link rel="stylesheet" href="/styles.css"><link rel="stylesheet" href="/demo.css">
+<script type="module" src="/demo.js"></script></head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="topbar"><div class="shell bar">
+<a class="brand" href="#explore" data-view="explore"><span class="brand-mark" aria-hidden="true">↻</span>CleanLoop</a>
+<div class="identity"><span class="demo-pill">Public demo</span>
+<div class="locale"><label class="visually-hidden" for="language">Language</label><select id="language" aria-label="Language">
+<option value="en" lang="en" data-user-content>English</option><option value="hi" lang="hi" data-user-content>हिन्दी</option><option value="kn" lang="kn" data-user-content>ಕನ್ನಡ</option><option value="mr" lang="mr" data-user-content>मराठी</option><option value="gu" lang="gu" data-user-content>ગુજરાતી</option><option value="bn" lang="bn" data-user-content>বাংলা</option>
+</select></div></div></div></header>
+<main class="shell" id="main" tabindex="-1">
+<nav class="workspace-nav" aria-label="Workspace">
+<button data-view="explore" aria-current="page">Explore</button>
+<button data-view="report">Report waste</button>
+<button data-view="mine">My reports</button>
+<button data-view="review">Review</button>
+</nav>
+<p class="small notice">Sample data only. No sign-in, uploads, or location access. Refreshing resets this demo.</p>
+<p id="feedback" class="feedback" role="status" hidden></p>
+<section id="view-explore" class="view">
+<div class="hero"><div class="hero-copy">
+<p class="eyebrow"><span class="eyebrow-dot"></span>COMMUNITY CLEANUP</p>
+<h1>A cleaner street starts here.</h1>
+<p>Spot waste, mark the location, and follow the cleanup. Only verified hotspots make it onto the shared map.</p>
+<div class="hero-actions"><button data-view="report" class="primary">Report waste</button><button data-view="mine">Track my reports</button></div>
+</div><div class="hero-visual" aria-hidden="true">
+<svg class="map-illustration" viewBox="0 0 360 250" width="360" height="250"><path fill="#71937a" d="M26 140 180 65l151 75v20l-152 74-153-73Z"/><path fill="#edf5d9" stroke="#173e34" stroke-width="2" d="M26 140 180 65l151 75-152 74Z"/><path fill="none" stroke="#fff" stroke-width="6" d="m52 127 98 47 26-13 104 48M110 101l44 21 24-11 122 56M67 164l60-30 26 11 65-32 39 18 30-14"/><ellipse cx="184" cy="140" rx="44" ry="18" fill="#e89348" opacity=".4"/><path class="illustration-pin" fill="#145843" d="M184 147c-12-12-19-23-19-32a19 19 0 0 1 38 0c0 9-7 20-19 32Z"/><circle cx="184" cy="115" r="5" fill="white"/></svg>
+</div></div>
+<div class="process-row" aria-label="How a report works"><span><b>01</b> Report a spot</span><span><b>02</b> Staff verify</span><span><b>03</b> Track cleanup</span></div>
+<div class="panel"><h2>Hotspots &amp; bins</h2><p class="small muted">Sample map. Locations are illustrative.</p>
+<div class="demo-map" aria-hidden="true">
+<svg viewBox="0 0 620 190" width="620" height="190" preserveAspectRatio="none"><rect width="620" height="190" fill="#e9f0e2"/><path d="M0 64h620M0 121h620M0 155h620M103 0v190M215 0v190M388 0v190M524 0v190" fill="none" stroke="#fff" stroke-width="8"/><path d="M0 178Q230 117 622 18" fill="none" stroke="#c9dcca" stroke-width="15"/><circle cx="330" cy="70" r="23" fill="#da8e49" opacity=".7"/><circle cx="218" cy="122" r="8" fill="#145843"/><g id="demo-dot" style="display:none"><circle cx="460" cy="145" r="22" fill="#da8e49" opacity=".55"/><circle cx="460" cy="145" r="7" fill="#a55129"/></g></svg>
+</div><ul><li>Sample public bin</li><li id="map-state">A queued report stays off the map.</li></ul></div>
+</section>
+<section id="view-report" class="view" hidden><div class="panel">
+<p class="eyebrow">NEW REPORT</p><h1>Report waste</h1><p>Try the reporting flow with a sample photo and location.</p>
+<div class="form-step"><h2>Add evidence</h2><img id="sample-preview" src="/sample-before.jpg" alt="Synthetic test photo ready." width="400" height="280" hidden><div class="actions"><button id="load-sample">Use sample photo + Mysuru pin</button></div></div>
+<div class="form-step"><h2>Set the location</h2><p class="small muted" id="sample-pin">No sample location selected.</p></div>
+<div class="actions"><button class="primary" id="submit-demo" disabled>Send for review</button></div>
+</div></section>
+<section id="view-mine" class="view" hidden><div class="panel"><p class="eyebrow">PERSONAL TRACKER</p><h1>My reports</h1><p id="mine-status">No reports yet.</p><button data-view="report">Report your first hotspot</button></div></section>
+<section id="view-review" class="view" hidden><div class="panel"><p class="eyebrow">Public demo</p><h1>Review &amp; cleanup</h1><p>Try a reviewer decision on sample data. This does not grant staff access.</p><div class="form-step"><p id="review-status">No reports yet.</p><div class="actions"><button class="primary" id="verify-demo" disabled>Verify for map</button><button id="complete-demo" disabled>Mark cleanup complete</button></div></div></div></section>
+</main><footer class="shell"><p>Public demo</p><p><a href="https://github.com/devhemanthac-commits/cleanloop" lang="en" data-user-content>CleanLoop on GitHub</a></p></footer>
+</body></html>

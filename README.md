@@ -3,6 +3,8 @@
 CleanLoop helps communities report waste and track what happens after they report it.  
 NSS students and coordinators use the same app to verify hotspots, organize cleanups, and plan bin placement.
 
+**[Try CleanLoop live →](https://cleanloop-public-demo.sunnyscout1024.chatgpt.site/)** No sign-in required. Choose a language, add the sample photo, submit a report, then use **Review** to verify it and see it appear on the demo map. The demo uses sample data only and resets when refreshed. It does not accept real reports.
+
 ![CleanLoop home screen with report and cleanup tracking actions](docs/screenshots/home.jpg)
 
 ## What you can try
@@ -52,6 +54,7 @@ node --test *.test.mjs
 | [`worker.mjs`](worker.mjs) and root modules | API, role checks, reporting, planning, and screening |
 | [`drizzle/`](drizzle/) | Ordered database migrations |
 | [`scripts/`](scripts/) and [`support/local-adapter.mjs`](support/local-adapter.mjs) | Local server, packaging, and local test adapters |
+| [`demo/`](demo/) | Public, synthetic walkthrough; separate from the production Worker |
 | `*.test.mjs` | Automated workflow, privacy, deployment-guard, and translation tests |
 
 See [PLAN.md](PLAN.md) for the project plan, [DEPLOY.md](DEPLOY.md) for deployment and release checks, and [CLAUDE.md](CLAUDE.md) for contributor guidance.
