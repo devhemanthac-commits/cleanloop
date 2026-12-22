@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
-import { Download, LogOut, ShieldAlert } from 'lucide-react';
+import { Download, Lock, LogOut, ShieldAlert } from 'lucide-react';
 import { LANGUAGES, LANGUAGE_LABELS, type LanguageCode } from '@cleanloop/shared';
 import { useApp } from '../../hooks/useAppContext';
 import { apiFetch } from '../../lib/api';
@@ -215,31 +215,59 @@ export function AccountPage() {
             Active Server Role: <strong className="capitalize">{session?.user?.role}</strong> ({session?.user?.email})
           </p>
 
-          {(membershipQuery.data?.studentMemberships ?? []).map((m) => (
-            <div
-              key={m.id}
-              className="flex flex-wrap items-center justify-between gap-2 rounded-2xl bg-[var(--bg-sage-muted)] p-3.5 text-sm"
-            >
-              <div>
-                <p className="font-bold">NSS Student — {m.college_name}</p>
-                {m.decision_reason && <p className="text-xs text-[var(--text-muted)]">{m.decision_reason}</p>}
+          {(membershipQuery.data?.studentMemberships ?? []).map((m) => {
+            const approved = m.status === 'approved' && session?.user?.role === 'student';
+            return (
+              <div
+                key={m.id}
+                className="flex flex-wrap items-center justify-between gap-2 rounded-2xl bg-[var(--bg-sage-muted)] p-3.5 text-sm"
+              >
+                <div>
+                  <p className="font-bold">NSS Student — {m.college_name}</p>
+                  {m.decision_reason && <p className="text-xs text-[var(--text-muted)]">{m.decision_reason}</p>}
+                </div>
+                <div className="flex flex-wrap items-center gap-2">
+                  <StatusBadge status={m.status} />
+                  <Button
+                    size="sm"
+                    variant="secondary"
+                    disabled={!approved}
+                    onClick={() => navigate('/app/student')}
+                  >
+                    {!approved && <Lock className="h-3.5 w-3.5" aria-hidden="true" />}
+                    Enter Student Dashboard
+                  </Button>
+                </div>
               </div>
-              <StatusBadge status={m.status} />
-            </div>
-          ))}
+            );
+          })}
 
-          {(membershipQuery.data?.facultyApplications ?? []).map((f) => (
-            <div
-              key={f.id}
-              className="flex flex-wrap items-center justify-between gap-2 rounded-2xl bg-[var(--bg-sage-muted)] p-3.5 text-sm"
-            >
-              <div>
-                <p className="font-bold">NSS Faculty — {f.college_name}</p>
-                {f.decision_reason && <p className="text-xs text-[var(--text-muted)]">{f.decision_reason}</p>}
+          {(membershipQuery.data?.facultyApplications ?? []).map((f) => {
+            const approved = f.status === 'approved' && session?.user?.role === 'faculty';
+            return (
+              <div
+                key={f.id}
+                className="flex flex-wrap items-center justify-between gap-2 rounded-2xl bg-[var(--bg-sage-muted)] p-3.5 text-sm"
+              >
+                <div>
+                  <p className="font-bold">NSS Faculty Coordinator — {f.college_name}</p>
+                  {f.decision_reason && <p className="text-xs text-[var(--text-muted)]">{f.decision_reason}</p>}
+                </div>
+                <div className="flex flex-wrap items-center gap-2">
+                  <StatusBadge status={f.status} />
+                  <Button
+                    size="sm"
+                    variant="secondary"
+                    disabled={!approved}
+                    onClick={() => navigate('/app/faculty')}
+                  >
+                    {!approved && <Lock className="h-3.5 w-3.5" aria-hidden="true" />}
+                    Enter NSS Coordinator Dashboard
+                  </Button>
+                </div>
               </div>
-              <StatusBadge status={f.status} />
-            </div>
-          ))}
+            );
+          })}
         </Card>
 
         <Card className="space-y-4">

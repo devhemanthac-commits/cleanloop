@@ -27,7 +27,21 @@ Configure server secrets (never commit `.dev.vars` or put secrets in `wrangler.t
 npx wrangler secret put FIREBASE_PROJECT_ID --env staging
 npx wrangler secret put SESSION_SECRET --env staging
 npx wrangler secret put MEDIA_TOKEN_SECRET --env staging
+# Optional AWS SES transactional notification secrets (ap-south-1):
+npx wrangler secret put AWS_REGION --env staging
+npx wrangler secret put AWS_SES_FROM_EMAIL --env staging
+npx wrangler secret put AWS_ACCESS_KEY_ID --env staging
+npx wrangler secret put AWS_SECRET_ACCESS_KEY --env staging
 ```
+
+Optional AWS Add-On Stack (`infra/aws/template.yaml`, strictly tagged `Project=cleanloop-v2` and isolated from existing apps):
+```bash
+aws cloudformation deploy --template-file ../../infra/aws/template.yaml --stack-name cleanloop-v2-aws-staging --capabilities CAPABILITY_NAMED_IAM --parameter-overrides EnvironmentName=staging NotificationSenderEmail=noreply@yourdomain.org
+```
+
+Google Maps Platform Key Configuration:
+- Create an API key (or Maps Demo Key for prototyping) and set `VITE_GOOGLE_MAPS_API_KEY` + `VITE_GOOGLE_MAPS_MAP_ID` in Cloudflare Pages environment variables.
+- Enable **Maps JavaScript API** (and **Places API (New)** if autocomplete is enabled) and restrict the production key by **HTTP referrer** to your exact Cloudflare Pages/custom domain.
 
 Deploy Worker API & Pages Frontend:
 ```bash

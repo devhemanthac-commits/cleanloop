@@ -7,3 +7,9 @@ SESSION_SECRET=local-dev-only-replace-before-any-deploy-0123456789abcdef
 MEDIA_TOKEN_SECRET=local-dev-only-media-secret-replace-0123456789abcdef
 REQUIRE_ADMIN_MFA=false
 ENABLE_LOCAL_DEV_AUTH=true
+
+# Optional AWS production SES notifications (ap-south-1)
+AWS_REGION=ap-south-1
+AWS_SES_FROM_EMAIL=
+AWS_ACCESS_KEY_ID=
+AWS_SECRET_ACCESS_KEY=

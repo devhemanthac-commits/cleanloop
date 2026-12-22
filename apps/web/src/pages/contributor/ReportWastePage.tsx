@@ -558,7 +558,12 @@ export function ReportWastePage() {
               <span className="text-xs text-[var(--text-muted)]">
                 Retry-safe idempotency key active
               </span>
-              <Button type="submit" size="lg" loading={submitting}>
+              <Button
+                type="submit"
+                size="lg"
+                loading={submitting}
+                disabled={!photo || !photoConsent || processingImage || submitting}
+              >
                 {submitting
                   ? translate(language, 'reportForm', 'submitting')
                   : translate(language, 'reportForm', 'submit')}

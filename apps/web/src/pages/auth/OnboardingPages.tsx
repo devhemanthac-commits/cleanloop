@@ -1,10 +1,11 @@
 import React, { useState } from 'react';
 import { Link, Navigate, useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
-import { CheckCircle2, Clock, ShieldAlert, Upload } from 'lucide-react';
+import { CheckCircle2, Clock, Lock, ShieldAlert, Upload } from 'lucide-react';
 import { LANGUAGES, LANGUAGE_LABELS, type LanguageCode } from '@cleanloop/shared';
 import { useApp } from '../../hooks/useAppContext';
 import { apiFetch } from '../../lib/api';
+import { signOutEverywhere } from '../../lib/auth';
 import { compressAndStripExif } from '../../lib/image';
 import { PublicLayout, getDashboardPathForRole } from '../../components/layout/PublicLayout';
 import {
@@ -17,6 +18,8 @@ import {
   StatusBadge,
   Textarea,
 } from '../../components/ui/primitives';
+
+const OTHER_COLLEGE_OPTION = '__other__';
 
 export function ContributorOnboardingPage() {
   const { session, refetchSession, language, setLanguage } = useApp();
@@ -104,7 +107,7 @@ export function ContributorOnboardingPage() {
             </Field>
 
             <div className="flex flex-wrap gap-3 pt-2">
-              <Button type="submit" loading={saving}>
+              <Button type="submit" loading={saving} disabled={displayName.trim().length < 2}>
                 Continue to Contributor Workspace
               </Button>
               <Link to="/app/contributor">
@@ -131,7 +134,8 @@ export function StudentOnboardingPage() {
   const { session, refetchSession } = useApp();
   const navigate = useNavigate();
 
-  const [collegeId, setCollegeId] = useState('');
+  const [collegeSelection, setCollegeSelection] = useState('');
+  const [customCollegeNote, setCustomCollegeNote] = useState('');
   const [studentUsn, setStudentUsn] = useState('');
   const [department, setDepartment] = useState('');
   const [academicYear, setAcademicYear] = useState('');
@@ -167,16 +171,19 @@ export function StudentOnboardingPage() {
   }
 
   const latestMembership = statusQuery.data?.studentMemberships?.[0];
+  const isOtherSelected = collegeSelection === OTHER_COLLEGE_OPTION;
+  const isStudentApproved = (session.user.role as string) === 'student';
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (!collegeSelection || isOtherSelected) return;
     setError(null);
     setSubmitting(true);
     try {
       const res = await apiFetch<{ status: string }>('/api/membership/student/apply', {
         method: 'POST',
         body: JSON.stringify({
-          collegeId,
+          collegeId: collegeSelection,
           studentUsn,
           department,
           academicYear,
@@ -205,48 +212,107 @@ export function StudentOnboardingPage() {
           </p>
         </div>
 
-        {latestMembership && (
-          <Card variant="sage" className="space-y-3">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <h2 className="text-lg font-bold">{latestMembership.college_name}</h2>
-              <StatusBadge status={latestMembership.status} />
-            </div>
-            {latestMembership.status === 'pending' && (
-              <p className="flex items-center gap-2 text-sm text-[var(--text-secondary)]">
-                <Clock className="h-4 w-4 text-[var(--accent-terracotta)]" aria-hidden="true" />
-                Your request is awaiting approval by your college's NSS faculty coordinator. Meanwhile, you can still report waste as a Local Contributor.
+        <Card variant="sage" className="space-y-3">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 className="text-lg font-bold">
+                {latestMembership ? latestMembership.college_name : 'NSS Student Dashboard Access'}
+              </h2>
+              <p className="text-xs text-[var(--text-muted)]">
+                {latestMembership
+                  ? 'Membership status tracked below'
+                  : 'Submit a membership request to unlock NSS student cleanups'}
               </p>
-            )}
-            {(latestMembership.status === 'rejected' || latestMembership.status === 'revoked') && (
-              <Alert variant="danger" title={`Membership ${latestMembership.status}`}>
-                {latestMembership.decision_reason || 'Contact your faculty coordinator for details.'}
-              </Alert>
-            )}
+            </div>
+            <StatusBadge status={latestMembership?.status || 'pending'} />
+          </div>
+
+          {latestMembership?.status === 'pending' && (
+            <p className="flex items-center gap-2 text-sm text-[var(--text-secondary)]">
+              <Clock className="h-4 w-4 text-[var(--accent-terracotta)]" aria-hidden="true" />
+              Your request is awaiting approval by your college&apos;s NSS faculty coordinator.
+            </p>
+          )}
+
+          {(latestMembership?.status === 'rejected' || latestMembership?.status === 'revoked') && (
+            <Alert variant="danger" title={`Membership ${latestMembership.status}`}>
+              {latestMembership.decision_reason || 'Contact your faculty coordinator for details.'}
+            </Alert>
+          )}
+
+          <div className="flex flex-wrap items-center gap-3 pt-1">
+            <Button
+              disabled={!isStudentApproved}
+              onClick={() => navigate('/app/student')}
+              title="Student dashboard unlocks after membership approval"
+            >
+              {!isStudentApproved && <Lock className="h-4 w-4" aria-hidden="true" />}
+              Enter NSS Student Dashboard
+            </Button>
             <Link to="/app/contributor">
-              <Button variant="outline" size="sm">Open Contributor Workspace</Button>
+              <Button variant="secondary" size="sm">Open Contributor Workspace</Button>
             </Link>
-          </Card>
-        )}
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={async () => {
+                await signOutEverywhere();
+                await refetchSession();
+                navigate('/auth/sign-in');
+              }}
+            >
+              Sign Out
+            </Button>
+          </div>
+        </Card>
 
         {error && <Alert variant="danger">{error}</Alert>}
 
         <Card>
           <form onSubmit={handleSubmit} className="space-y-4">
-            <Field label="College / NSS Unit" htmlFor="stu-college" required>
+            <Field label="College / Institution" htmlFor="stu-college" required>
               <Select
                 id="stu-college"
-                value={collegeId}
-                onChange={(e) => setCollegeId(e.target.value)}
+                value={collegeSelection}
+                onChange={(e) => setCollegeSelection(e.target.value)}
                 required
               >
-                <option value="">Choose a college unit...</option>
+                <option value="">Choose your college / institution...</option>
                 {(collegesQuery.data?.colleges ?? []).map((c) => (
                   <option key={c.id} value={c.id}>
                     {c.name} ({c.nss_unit_code}) — {c.city}
                   </option>
                 ))}
+                <option value={OTHER_COLLEGE_OPTION}>Other (My college is not listed yet)</option>
               </Select>
             </Field>
+
+            {isOtherSelected && (
+              <div className="space-y-3">
+                <Field
+                  label="Enter College / Institution Name"
+                  htmlFor="stu-custom-college"
+                  hint="Ask your NSS Faculty Coordinator to apply first so your college unit is verified and listed."
+                >
+                  <Input
+                    id="stu-custom-college"
+                    value={customCollegeNote}
+                    onChange={(e) => setCustomCollegeNote(e.target.value)}
+                    placeholder="Type your college name..."
+                  />
+                </Field>
+                <Alert variant="info">
+                  Student enrollment requires an approved college unit. Have your NSS Faculty Coordinator apply on{' '}
+                  <Link to="/onboarding/faculty" className="font-bold underline">
+                    Faculty Onboarding
+                  </Link>{' '}
+                  or request onboarding via{' '}
+                  <Link to="/contact" className="font-bold underline">
+                    Contact
+                  </Link>.
+                </Alert>
+              </div>
+            )}
 
             <div className="grid gap-4 sm:grid-cols-2">
               <Field label="Student ID / USN (Optional unless unit requires)" htmlFor="stu-usn">
@@ -286,7 +352,11 @@ export function StudentOnboardingPage() {
               </Field>
             </div>
 
-            <Button type="submit" loading={submitting}>
+            <Button
+              type="submit"
+              loading={submitting}
+              disabled={!collegeSelection || isOtherSelected}
+            >
               Submit NSS Student Request
             </Button>
           </form>
@@ -298,8 +368,10 @@ export function StudentOnboardingPage() {
 
 export function FacultyOnboardingPage() {
   const { session, refetchSession } = useApp();
-  const [collegeId, setCollegeId] = useState('');
-  const [collegeName, setCollegeName] = useState('');
+  const navigate = useNavigate();
+
+  const [collegeSelection, setCollegeSelection] = useState('');
+  const [customCollegeName, setCustomCollegeName] = useState('');
   const [department, setDepartment] = useState('');
   const [position, setPosition] = useState('NSS Program Officer');
   const [officialEmail, setOfficialEmail] = useState(session?.user?.email || '');
@@ -334,11 +406,16 @@ export function FacultyOnboardingPage() {
   if (!session?.authenticated || !session.user) {
     return <Navigate to="/auth/sign-in?intent=faculty" replace />;
   }
-  if (session.user.role === 'faculty') {
-    return <Navigate to="/app/faculty" replace />;
-  }
 
   const latestApp = statusQuery.data?.facultyApplications?.[0];
+  const isFacultyApproved = session.user.role === 'faculty';
+  const isOtherSelected = collegeSelection === OTHER_COLLEGE_OPTION;
+  const selectedExistingCollege = collegesQuery.data?.colleges.find(
+    (c) => c.id === collegeSelection
+  );
+  const resolvedCollegeName = isOtherSelected
+    ? customCollegeName.trim()
+    : selectedExistingCollege?.name || '';
 
   const handleProofUpload = async (file: File | undefined) => {
     if (!file) return;
@@ -363,14 +440,18 @@ export function FacultyOnboardingPage() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (!resolvedCollegeName) {
+      setError('Please select your college or choose Other to enter your college name.');
+      return;
+    }
     setError(null);
     setSubmitting(true);
     try {
       await apiFetch('/api/membership/faculty/apply', {
         method: 'POST',
         body: JSON.stringify({
-          collegeId: collegeId || undefined,
-          collegeName,
+          collegeId: !isOtherSelected && collegeSelection ? collegeSelection : undefined,
+          collegeName: resolvedCollegeName,
           department,
           position,
           officialEmail,
@@ -388,39 +469,88 @@ export function FacultyOnboardingPage() {
     }
   };
 
+  const canResubmit =
+    !latestApp ||
+    latestApp.status === 'rejected' ||
+    latestApp.status === 'clarification_needed';
+
   return (
     <PublicLayout>
       <div className="mx-auto max-w-2xl space-y-6 px-4 py-10 sm:px-6">
         <div className="space-y-2">
           <h1 className="text-3xl font-extrabold">NSS Faculty Coordinator Verification</h1>
           <p className="text-sm text-[var(--text-secondary)]">
-            Faculty coordinator accounts require explicit verification by a CleanLoop system administrator and apply strictly to your assigned college unit.
+            Faculty coordinator access requires CleanLoop administrator approval and is scoped strictly to your assigned college unit.
           </p>
         </div>
 
-        {latestApp && (
-          <Card variant="sage" className="space-y-3">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <div>
-                <h2 className="text-lg font-bold">{latestApp.college_name}</h2>
+        {/* Dedicated Status & Disabled Coordinator Dashboard Gate */}
+        <Card variant="sage" className="space-y-3">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 className="text-lg font-bold">
+                {latestApp ? latestApp.college_name : 'NSS Coordinator Dashboard Access'}
+              </h2>
+              {latestApp ? (
                 <p className="text-xs text-[var(--text-muted)]">
                   {latestApp.position} · {latestApp.department}
                 </p>
-              </div>
-              <StatusBadge status={latestApp.status} />
+              ) : (
+                <p className="text-xs text-[var(--text-muted)]">
+                  Submit your verification application below first.
+                </p>
+              )}
             </div>
-            {latestApp.decision_reason && (
-              <Alert
-                variant={latestApp.status === 'rejected' || latestApp.status === 'revoked' ? 'danger' : 'info'}
-              >
-                {latestApp.decision_reason}
-              </Alert>
-            )}
+            <StatusBadge status={latestApp?.status || 'pending'} />
+          </div>
+
+          {!isFacultyApproved && (
+            <p className="text-xs sm:text-sm text-[var(--text-secondary)]">
+              Entering the NSS Coordinator Dashboard stays <strong>disabled</strong> until an administrator reviews and approves your institutional identity.
+            </p>
+          )}
+
+          {latestApp?.decision_reason && (
+            <Alert
+              variant={
+                latestApp.status === 'rejected' || latestApp.status === 'revoked'
+                  ? 'danger'
+                  : 'info'
+              }
+            >
+              {latestApp.decision_reason}
+            </Alert>
+          )}
+
+          <div className="flex flex-wrap items-center gap-3 pt-1">
+            <Button
+              disabled={!isFacultyApproved}
+              onClick={() => navigate('/app/faculty')}
+              title={
+                isFacultyApproved
+                  ? 'Enter NSS Coordinator Dashboard'
+                  : 'Disabled until administrator approves your faculty coordinator application'
+              }
+            >
+              {!isFacultyApproved && <Lock className="h-4 w-4" aria-hidden="true" />}
+              Enter NSS Coordinator Dashboard
+            </Button>
             <Link to="/app/contributor">
-              <Button variant="outline" size="sm">Continue using Contributor Workspace</Button>
+              <Button variant="secondary" size="sm">Continue using Contributor Workspace</Button>
             </Link>
-          </Card>
-        )}
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={async () => {
+                await signOutEverywhere();
+                await refetchSession();
+                navigate('/auth/sign-in');
+              }}
+            >
+              Sign Out
+            </Button>
+          </div>
+        </Card>
 
         {success && (
           <Alert variant="success" title="Faculty application submitted">
@@ -429,39 +559,37 @@ export function FacultyOnboardingPage() {
         )}
         {error && <Alert variant="danger">{error}</Alert>}
 
-        {(!latestApp ||
-          latestApp.status === 'rejected' ||
-          latestApp.status === 'clarification_needed') && (
+        {canResubmit && !isFacultyApproved && (
           <Card>
             <form onSubmit={handleSubmit} className="space-y-4">
-              <Field label="Existing Registered College (Optional)" htmlFor="fac-college-select">
+              <Field label="College / Institution" htmlFor="fac-college-select" required>
                 <Select
                   id="fac-college-select"
-                  value={collegeId}
-                  onChange={(e) => {
-                    const id = e.target.value;
-                    setCollegeId(id);
-                    const found = collegesQuery.data?.colleges.find((c) => c.id === id);
-                    if (found) setCollegeName(found.name);
-                  }}
+                  value={collegeSelection}
+                  onChange={(e) => setCollegeSelection(e.target.value)}
+                  required
                 >
-                  <option value="">Or enter a new college below...</option>
+                  <option value="">Select your college or choose Other...</option>
                   {(collegesQuery.data?.colleges ?? []).map((c) => (
                     <option key={c.id} value={c.id}>
                       {c.name} ({c.city})
                     </option>
                   ))}
+                  <option value={OTHER_COLLEGE_OPTION}>Other (Add new college / institution)</option>
                 </Select>
               </Field>
 
-              <Field label="College / Institution Name" htmlFor="fac-college-name" required>
-                <Input
-                  id="fac-college-name"
-                  value={collegeName}
-                  onChange={(e) => setCollegeName(e.target.value)}
-                  required
-                />
-              </Field>
+              {isOtherSelected && (
+                <Field label="Enter College / Institution Name" htmlFor="fac-college-name" required>
+                  <Input
+                    id="fac-college-name"
+                    value={customCollegeName}
+                    onChange={(e) => setCustomCollegeName(e.target.value)}
+                    placeholder="Full official name of your college / university"
+                    required
+                  />
+                </Field>
+              )}
 
               <div className="grid gap-4 sm:grid-cols-2">
                 <Field label="Department" htmlFor="fac-dept" required>
@@ -485,7 +613,7 @@ export function FacultyOnboardingPage() {
               <Field
                 label="Official Institutional Email"
                 htmlFor="fac-email"
-                hint="Personal Gmail/Yahoo/Outlook emails are rejected for faculty verification."
+                hint="Must match your verified login email domain (personal Gmail/Yahoo/Outlook emails are rejected)."
                 required
               >
                 <Input
@@ -503,7 +631,7 @@ export function FacultyOnboardingPage() {
                 hint="Stored privately in R2; reviewed only by CleanLoop admins."
               >
                 <div className="flex flex-wrap items-center gap-3">
-                  <label className="cl-touch inline-flex items-center gap-2 rounded-2xl border border-[var(--border-strong)] px-4 py-2 text-sm font-semibold cursor-pointer hover:bg-[var(--bg-sage-muted)]">
+                  <label className="cl-touch inline-flex items-center gap-2 rounded-full bg-[var(--bg-sage-muted)] px-4 py-2 text-sm font-semibold cursor-pointer hover:bg-[var(--bg-sage)]">
                     <Upload className="h-4 w-4" aria-hidden="true" />
                     <span>{uploadingProof ? 'Uploading...' : 'Upload Proof Image'}</span>
                     <input
@@ -536,11 +664,21 @@ export function FacultyOnboardingPage() {
               <Alert variant="warning">
                 <span className="inline-flex items-center gap-1.5 text-xs">
                   <ShieldAlert className="h-4 w-4 shrink-0" aria-hidden="true" />
-                  Do not upload sensitive identity documents like Aadhaar or bank details. Only institutional proof is needed.
+                  Do not upload sensitive personal identity documents (such as Aadhaar or bank details). Only institutional proof is needed.
                 </span>
               </Alert>
 
-              <Button type="submit" loading={submitting}>
+              <Button
+                type="submit"
+                loading={submitting}
+                disabled={
+                  !resolvedCollegeName ||
+                  department.trim().length < 2 ||
+                  position.trim().length < 2 ||
+                  verificationNote.trim().length < 10 ||
+                  uploadingProof
+                }
+              >
                 Submit Faculty Application
               </Button>
             </form>

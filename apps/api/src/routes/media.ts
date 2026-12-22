@@ -1,5 +1,5 @@
 import { Hono } from 'hono';
-import { MAX_IMAGE_SIZE_BYTES } from '@cleanloop/shared';
+import { haversineDistanceKm, MAX_IMAGE_SIZE_BYTES } from '@cleanloop/shared';
 import { HttpError, requireAuth } from '../lib/auth';
 import { storePrivateEvidence, verifySignedMediaToken } from '../lib/media';
 import { checkRateLimit } from '../lib/rate-limit';
@@ -108,14 +108,46 @@ mediaRoutes.get('/:id', async (c) => {
     if (fileRow.college_id === user.collegeId) {
       authorized = true;
     } else if (fileRow.evidence_kind === 'report_initial') {
-      // Faculty may review queued/unscoped reports when reviewing reports
+      // Faculty may review queued/unscoped reports within their authorized service area
       const linked = await c.env.DB.prepare(
-        `SELECT id, college_id, status FROM waste_reports WHERE evidence_id = ?`
+        `SELECT id, college_id, status, exact_lat, exact_lng FROM waste_reports WHERE evidence_id = ?`
       )
         .bind(id)
-        .first<{ id: string; college_id: string | null; status: string }>();
-      if (linked && (linked.college_id === user.collegeId || linked.college_id === null)) {
+        .first<{
+          id: string;
+          college_id: string | null;
+          status: string;
+          exact_lat: number;
+          exact_lng: number;
+        }>();
+      if (linked && linked.college_id === user.collegeId) {
         authorized = true;
+      } else if (linked && linked.college_id === null && linked.status === 'queued') {
+        const col = await c.env.DB.prepare(
+          `SELECT service_area_center_lat, service_area_center_lng, service_area_radius_km FROM colleges WHERE id = ?`
+        )
+          .bind(user.collegeId)
+          .first<{
+            service_area_center_lat: number | null;
+            service_area_center_lng: number | null;
+            service_area_radius_km: number;
+          }>();
+        if (
+          col?.service_area_center_lat !== null &&
+          col?.service_area_center_lat !== undefined &&
+          col?.service_area_center_lng !== null &&
+          col?.service_area_center_lng !== undefined
+        ) {
+          authorized =
+            haversineDistanceKm(
+              linked.exact_lat,
+              linked.exact_lng,
+              col.service_area_center_lat,
+              col.service_area_center_lng
+            ) <= col.service_area_radius_km;
+        } else {
+          authorized = true;
+        }
       }
     }
   }

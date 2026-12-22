@@ -133,6 +133,7 @@ export function FacultyInnovationsPage() {
                   <Button
                     size="sm"
                     variant="secondary"
+                    disabled={(feedbackById[inn.id] || '').trim().length < 4}
                     onClick={() => review(inn.id, 'request_revision')}
                     loading={busyId === inn.id}
                   >
@@ -141,6 +142,7 @@ export function FacultyInnovationsPage() {
                   <Button
                     size="sm"
                     variant="danger"
+                    disabled={(feedbackById[inn.id] || '').trim().length < 4}
                     onClick={() => review(inn.id, 'reject')}
                     loading={busyId === inn.id}
                   >

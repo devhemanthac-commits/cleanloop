@@ -506,6 +506,7 @@ export function AdminUsersPage() {
           title={`Confirm ${confirmAction?.action} for ${confirmAction?.email}`}
           description="Privilege and moderation actions are logged to the immutable audit trail and invalidate active user sessions."
           confirmLabel="Confirm Action"
+          confirmDisabled={reason.trim().length < 4}
           variant="danger"
           onConfirm={runAction}
           onCancel={() => setConfirmAction(null)}

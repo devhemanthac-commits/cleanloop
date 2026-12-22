@@ -12,7 +12,8 @@ CleanLoop 2.0 uses open-source libraries and properly attributed public data ser
 - **Framer Motion** (MIT) — Accessible motion & reduced-motion transitions
 - **Lucide React** (ISC) — Open-source UI icons
 - **Three.js & @react-three/fiber** (MIT) — Lazy-loaded 3D environmental ecosystem scene
-- **Leaflet** (BSD-2-Clause) — Interactive public heatmap and location picker
+- **@vis.gl/react-google-maps** (MIT) — Google Maps Platform React wrapper (`APIProvider`, `Map`, `AdvancedMarker`, `Pin`)
+- **Leaflet** (BSD-2-Clause) — Fallback interactive public heatmap and location picker when Google Maps API key is unconfigured
 
 ## Map Tile Attribution
 - Public map tiles use OpenStreetMap (`© OpenStreetMap contributors`, ODbL) or CARTO basemaps (`© CARTO`). Attribution is always displayed visibly on interactive map views.

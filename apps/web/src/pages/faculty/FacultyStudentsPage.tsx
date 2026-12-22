@@ -311,6 +311,7 @@ export function FacultyStudentsPage() {
           title={`${confirmTarget?.decision === 'revoke' ? 'Revoke' : 'Reject'} ${confirmTarget?.name}`}
           description="Revoking removes student privileges immediately on the server and invalidates active sessions."
           confirmLabel={confirmTarget?.decision === 'revoke' ? 'Revoke Student' : 'Reject Request'}
+          confirmDisabled={reason.trim().length < 4}
           variant="danger"
           loading={busy}
           onConfirm={confirmRejectOrRevoke}

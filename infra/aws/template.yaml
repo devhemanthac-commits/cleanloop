@@ -1,0 +1,77 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Description: >
+  CleanLoop 2.0 Optional Production AWS Add-Ons (SES Notification Identity + SQS Notification DLQ).
+  Completely isolated from legacy CleanLoop v1 and OptiCrowd resources (Project=cleanloop-v2).
+
+Parameters:
+  EnvironmentName:
+    Type: String
+    Default: staging
+    AllowedValues:
+      - staging
+      - production
+  NotificationSenderEmail:
+    Type: String
+    Description: Verified sender email address in Amazon SES (ap-south-1)
+
+Resources:
+  CleanLoopNotificationDLQ:
+    Type: AWS::SQS::Queue
+    Properties:
+      QueueName: !Sub cleanloop-v2-notifications-dlq-${EnvironmentName}
+      MessageRetentionPeriod: 604800
+      Tags:
+        - Key: Project
+          Value: cleanloop-v2
+        - Key: Environment
+          Value: !Ref EnvironmentName
+
+  CleanLoopNotificationQueue:
+    Type: AWS::SQS::Queue
+    Properties:
+      QueueName: !Sub cleanloop-v2-notifications-${EnvironmentName}
+      VisibilityTimeout: 60
+      RedrivePolicy:
+        deadLetterTargetArn: !GetAtt CleanLoopNotificationDLQ.Arn
+        maxReceiveCount: 5
+      Tags:
+        - Key: Project
+          Value: cleanloop-v2
+        - Key: Environment
+          Value: !Ref EnvironmentName
+
+  CleanLoopSesSenderIdentity:
+    Type: AWS::SES::EmailIdentity
+    Properties:
+      EmailIdentity: !Ref NotificationSenderEmail
+      Tags:
+        - Key: Project
+          Value: cleanloop-v2
+        - Key: Environment
+          Value: !Ref EnvironmentName
+
+  CleanLoopWorkerAwsPolicy:
+    Type: AWS::IAM::ManagedPolicy
+    Properties:
+      ManagedPolicyName: !Sub cleanloop-v2-worker-policy-${EnvironmentName}
+      Description: Least-privilege policy allowing CleanLoop 2.0 Worker to send SES emails and queue notifications
+      PolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Sid: AllowSesSendForCleanLoop
+            Effect: Allow
+            Action:
+              - ses:SendEmail
+              - ses:SendRawEmail
+            Resource: '*'
+          - Sid: AllowSqsCleanLoopQueue
+            Effect: Allow
+            Action:
+              - sqs:SendMessage
+            Resource: !GetAtt CleanLoopNotificationQueue.Arn
+
+Outputs:
+  NotificationQueueUrl:
+    Value: !Ref CleanLoopNotificationQueue
+  WorkerPolicyArn:
+    Value: !Ref CleanLoopWorkerAwsPolicy

@@ -9,8 +9,9 @@ export interface TeamMemberProfile {
 
 export const ORIGINAL_V1_REPO_URL = 'https://github.com/devhemanthac-commits/cleanloop';
 
-// CleanLoop 2.0 fresh repository URL will be added here once created and pushed.
-export const CLEANLOOP_V2_REPO_URL: string | null = null;
+// CleanLoop 2.0 lives on branch `v2` while `main` preserves CleanLoop v1 untouched.
+export const CLEANLOOP_V2_REPO_URL: string | null =
+  'https://github.com/devhemanthac-commits/cleanloop/tree/v2';
 
 /**
  * Team member profiles are strictly factual without invented roles, qualifications,

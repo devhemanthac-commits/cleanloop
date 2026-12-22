@@ -41,6 +41,26 @@ export function TermsPage() {
           <p>
             <strong>Verification Integrity:</strong> Misrepresenting locations, submitting falsified cleanup photos, or bypassing college membership controls may result in immediate role revocation.
           </p>
+          <p>
+            <strong>Maps & Location Services:</strong> Interactive maps may integrate Google Maps Platform features, subject to the{' '}
+            <a
+              href="https://maps.google.com/help/terms_maps/"
+              target="_blank"
+              rel="noreferrer"
+              className="underline text-[var(--brand-leaf)]"
+            >
+              Google Maps/Google Earth Additional Terms of Service
+            </a>{' '}
+            and{' '}
+            <a
+              href="https://policies.google.com/privacy"
+              target="_blank"
+              rel="noreferrer"
+              className="underline text-[var(--brand-leaf)]"
+            >
+              Google Privacy Policy
+            </a>.
+          </p>
         </Card>
       </div>
     </PublicLayout>

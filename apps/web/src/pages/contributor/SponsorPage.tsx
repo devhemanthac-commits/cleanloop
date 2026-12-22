@@ -19,7 +19,7 @@ export function SponsorPage() {
 
   const [pledgeTitle, setPledgeTitle] = useState('Campus Cleanup Safety Kits');
   const [pledgeAmount, setPledgeAmount] = useState('500');
-  const [pledgeConsent, setPledgeConsent] = useState(true);
+  const pledgeConsent = true;
 
   const [binProjectTitle, setBinProjectTitle] = useState('Neighborhood Twin Bin Installation');
   const [itemType, setItemType] = useState('Dry/Wet Twin Dustbin Set');
@@ -167,44 +167,52 @@ export function SponsorPage() {
         {error && <Alert variant="danger">{error}</Alert>}
 
         <div className="grid gap-6 lg:grid-cols-3">
-          {/* Card 1: Financial Pledge */}
-          <Card className="space-y-4">
-            <div className="flex items-center gap-2.5">
-              <span className="flex h-10 w-10 items-center justify-center rounded-2xl bg-[var(--bg-sage)] text-[var(--brand-leaf)]">
-                <IndianRupee className="h-5 w-5" aria-hidden="true" />
-              </span>
-              <h3 className="text-lg font-bold">1. Financial Support Pledge</h3>
+          {/* Card 1: Financial Support (Coming Soon until operator enables verified payment gateway) */}
+          <Card className="flex flex-col justify-between gap-4">
+            <div className="space-y-4">
+              <div className="flex items-center justify-between gap-2">
+                <div className="flex items-center gap-2.5">
+                  <span className="flex h-10 w-10 items-center justify-center rounded-2xl bg-[var(--bg-sage)] text-[var(--brand-leaf)]">
+                    <IndianRupee className="h-5 w-5" aria-hidden="true" />
+                  </span>
+                  <h3 className="text-lg font-bold">1. Financial Support</h3>
+                </div>
+                <span className="shrink-0 whitespace-nowrap rounded-full bg-[var(--accent-terracotta-soft)] px-3 py-1 text-xs font-bold text-[var(--accent-terracotta)]">
+                  Coming Soon
+                </span>
+              </div>
+              <p className="text-xs sm:text-sm text-[var(--text-secondary)]">
+                Online financial contributions are coming soon. CleanLoop will only activate financial checkout after verified payment gateway onboarding, tax/receipt rules, and refund terms are approved.
+              </p>
             </div>
             <form onSubmit={submitPledge} className="space-y-3">
-              <Field label="Target Project" htmlFor="pledge-project" required>
+              <Field label="Target Project" htmlFor="pledge-project">
                 <Input
                   id="pledge-project"
                   value={pledgeTitle}
                   onChange={(e) => setPledgeTitle(e.target.value)}
-                  required
+                  disabled={!statusInfoQuery.data?.paymentsEnabled}
                 />
               </Field>
-              <Field label="Pledge Amount (INR)" htmlFor="pledge-amt" required>
+              <Field label="Contribution Amount (INR)" htmlFor="pledge-amt">
                 <Input
                   id="pledge-amt"
                   type="number"
                   min={100}
                   value={pledgeAmount}
                   onChange={(e) => setPledgeAmount(e.target.value)}
-                  required
+                  disabled={!statusInfoQuery.data?.paymentsEnabled}
                 />
               </Field>
-              <label className="flex items-start gap-2 text-xs cursor-pointer">
-                <input
-                  type="checkbox"
-                  checked={pledgeConsent}
-                  onChange={(e) => setPledgeConsent(e.target.checked)}
-                  className="mt-0.5 h-4 w-4 accent-[var(--brand-leaf)]"
-                />
-                <span>Allow coordinator follow-up once payment onboarding is verified.</span>
-              </label>
-              <Button type="submit" className="w-full" loading={submitting === 'pledge'}>
-                Record Pledge Intent
+              <Button
+                type="submit"
+                className="w-full"
+                disabled={!statusInfoQuery.data?.paymentsEnabled}
+                loading={submitting === 'pledge'}
+              >
+                {statusInfoQuery.data?.paymentsEnabled
+                  ? 'Proceed to Verified Checkout'
+                  : 'Financial Support — Coming Soon'}
               </Button>
             </form>
           </Card>

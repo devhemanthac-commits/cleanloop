@@ -7,6 +7,7 @@ import {
   CheckCheck,
   ClipboardList,
   HeartHandshake,
+  Lock,
   MapPin,
   Sparkles,
   X,
@@ -81,9 +82,62 @@ export function ContributorDashboard() {
   const unreadCount =
     notifQuery.data?.notifications.filter((n) => n.is_read === 0).length ?? 0;
 
+  const pendingFacultyApp = session?.membershipSummary?.facultyApplication as
+    | { status?: string; college_name?: string }
+    | null
+    | undefined;
+  const pendingStudentReq = session?.membershipSummary?.studentMembership as
+    | { status?: string; college_name?: string }
+    | null
+    | undefined;
+
   return (
     <RoleAwareWorkspace title="Contributor Dashboard">
       <div className="space-y-6">
+        {pendingFacultyApp && pendingFacultyApp.status !== 'approved' && (
+          <Card variant="sage" className="flex flex-wrap items-center justify-between gap-3">
+            <div className="space-y-1 text-sm">
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="font-bold">
+                  NSS Faculty Coordinator Application ({pendingFacultyApp.college_name})
+                </span>
+                <StatusBadge status={pendingFacultyApp.status || 'pending'} />
+              </div>
+              <p className="text-xs text-[var(--text-secondary)]">
+                Coordinator dashboard access stays disabled until an administrator approves your institutional verification.
+              </p>
+            </div>
+            <div className="flex flex-wrap gap-2">
+              <Button size="sm" disabled>
+                <Lock className="h-3.5 w-3.5" aria-hidden="true" />
+                Enter NSS Coordinator Dashboard
+              </Button>
+              <Link to="/onboarding/faculty">
+                <Button size="sm" variant="secondary">View Application</Button>
+              </Link>
+            </div>
+          </Card>
+        )}
+
+        {pendingStudentReq && pendingStudentReq.status !== 'approved' && (
+          <Card variant="sage" className="flex flex-wrap items-center justify-between gap-3">
+            <div className="space-y-1 text-sm">
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="font-bold">
+                  NSS Student Request ({pendingStudentReq.college_name})
+                </span>
+                <StatusBadge status={pendingStudentReq.status || 'pending'} />
+              </div>
+              <p className="text-xs text-[var(--text-secondary)]">
+                Student dashboard access stays disabled until approved by your college faculty coordinator.
+              </p>
+            </div>
+            <Button size="sm" disabled>
+              <Lock className="h-3.5 w-3.5" aria-hidden="true" />
+              Enter NSS Student Dashboard
+            </Button>
+          </Card>
+        )}
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div>
             <h2 className="text-2xl font-extrabold sm:text-3xl">

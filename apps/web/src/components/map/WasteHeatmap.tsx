@@ -1,6 +1,17 @@
 import React, { useEffect, useRef, useState } from 'react';
 import L from 'leaflet';
+import {
+  APIProvider,
+  APILoadingStatus,
+  AdvancedMarker,
+  InfoWindow,
+  Map as GoogleMap,
+  Pin,
+  useApiLoadingStatus,
+  useMap,
+} from '@vis.gl/react-google-maps';
 import { LocateFixed, MapPin, ShieldCheck, Trash2 } from 'lucide-react';
+import { useApp } from '../../hooks/useAppContext';
 import { Button, Card, EmptyState, StatusBadge } from '../ui/primitives';
 
 export interface PublicHotspotCell {
@@ -33,12 +44,168 @@ export interface PublicBinItem {
   distanceKm: number | null;
 }
 
+const GOOGLE_MAPS_KEY = (import.meta.env.VITE_GOOGLE_MAPS_API_KEY as string | undefined) || '';
+const GOOGLE_MAPS_MAP_ID =
+  (import.meta.env.VITE_GOOGLE_MAPS_MAP_ID as string | undefined) || 'DEMO_MAP_ID';
+
 const TILE_URL =
   (import.meta.env.VITE_MAP_TILE_URL as string | undefined) ||
   'https://tile.openstreetmap.org/{z}/{x}/{y}.png';
 const TILE_ATTR =
   (import.meta.env.VITE_MAP_ATTRIBUTION as string | undefined) ||
   '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors';
+
+function HotspotCirclesOverlay({
+  hotspots,
+  onSelectHotspot,
+}: {
+  hotspots: PublicHotspotCell[];
+  onSelectHotspot: (h: PublicHotspotCell) => void;
+}) {
+  const map = useMap();
+  const circlesRef = useRef<google.maps.Circle[]>([]);
+
+  useEffect(() => {
+    if (!map || typeof google === 'undefined' || !google.maps?.Circle) return;
+    for (const c of circlesRef.current) c.setMap(null);
+    circlesRef.current = [];
+
+    for (const h of hotspots) {
+      const isActive = h.activeHotspots > 0;
+      const circle = new google.maps.Circle({
+        map,
+        center: { lat: h.lat, lng: h.lng },
+        radius: 260 + Math.min(h.totalReports, 8) * 35,
+        strokeColor: isActive ? '#D68A49' : '#28794C',
+        strokeOpacity: 0.85,
+        strokeWeight: h.isRecurring ? 3 : 2,
+        fillColor: isActive ? '#D68A49' : '#28794C',
+        fillOpacity: isActive ? 0.3 : 0.2,
+      });
+      circle.addListener('click', () => onSelectHotspot(h));
+      circlesRef.current.push(circle);
+    }
+
+    return () => {
+      for (const c of circlesRef.current) c.setMap(null);
+      circlesRef.current = [];
+    };
+  }, [map, hotspots]);
+
+  return null;
+}
+
+function GoogleHeatmapCanvas({
+  hotspots,
+  bins,
+  selectedBinCode,
+  focusCoords,
+  onAuthFailure,
+}: {
+  hotspots: PublicHotspotCell[];
+  bins: PublicBinItem[];
+  selectedBinCode?: string | null;
+  focusCoords: { lat: number; lng: number } | null;
+  onAuthFailure: () => void;
+}) {
+  const status = useApiLoadingStatus();
+  const map = useMap();
+  const [activeBin, setActiveBin] = useState<PublicBinItem | null>(null);
+  const [activeHotspot, setActiveHotspot] = useState<PublicHotspotCell | null>(null);
+
+  useEffect(() => {
+    if (status === APILoadingStatus.AUTH_FAILURE || status === APILoadingStatus.FAILED) {
+      onAuthFailure();
+    }
+  }, [status, onAuthFailure]);
+
+  useEffect(() => {
+    if (!map || !focusCoords) return;
+    map.panTo(focusCoords);
+    map.setZoom(15);
+  }, [map, focusCoords]);
+
+  useEffect(() => {
+    if (!selectedBinCode) return;
+    const match = bins.find((b) => b.binCode === selectedBinCode);
+    if (match) {
+      setActiveBin(match);
+      if (map) {
+        map.panTo({ lat: match.lat, lng: match.lng });
+        map.setZoom(15);
+      }
+    }
+  }, [selectedBinCode, bins, map]);
+
+  const initialCenter = focusCoords
+    ? focusCoords
+    : bins[0]
+      ? { lat: bins[0].lat, lng: bins[0].lng }
+      : hotspots[0]
+        ? { lat: hotspots[0].lat, lng: hotspots[0].lng }
+        : { lat: 12.33, lng: 76.62 };
+
+  return (
+    <GoogleMap
+      mapId={GOOGLE_MAPS_MAP_ID}
+      defaultCenter={initialCenter}
+      defaultZoom={12}
+      gestureHandling="greedy"
+      internalUsageAttributionIds={['gmp_git_agentskills_v1']}
+      style={{ width: '100%', height: '100%' }}
+    >
+      <HotspotCirclesOverlay hotspots={hotspots} onSelectHotspot={setActiveHotspot} />
+
+      {bins.map((b) => (
+        <AdvancedMarker
+          key={b.id}
+          position={{ lat: b.lat, lng: b.lng }}
+          title={`${b.name} (${b.binCode})`}
+          onClick={() => setActiveBin(b)}
+        >
+          <Pin
+            background={b.status === 'needs_maintenance' ? '#D68A49' : '#28794C'}
+            borderColor="#143C2B"
+            glyphColor="#FFFFFF"
+            scale={selectedBinCode === b.binCode ? 1.25 : 1}
+          />
+        </AdvancedMarker>
+      ))}
+
+      {activeBin && (
+        <InfoWindow
+          position={{ lat: activeBin.lat, lng: activeBin.lng }}
+          onCloseClick={() => setActiveBin(null)}
+        >
+          <div className="min-w-[180px] text-xs text-[#193329]">
+            <p className="font-bold">
+              {activeBin.name} ({activeBin.binCode})
+            </p>
+            <p>
+              {activeBin.binType.replace(/_/g, ' ')} · {activeBin.capacityLiters}L
+            </p>
+            <p>Maintained by: {activeBin.maintenanceParty}</p>
+          </div>
+        </InfoWindow>
+      )}
+
+      {activeHotspot && (
+        <InfoWindow
+          position={{ lat: activeHotspot.lat, lng: activeHotspot.lng }}
+          onCloseClick={() => setActiveHotspot(null)}
+        >
+          <div className="min-w-[180px] text-xs text-[#193329]">
+            <p className="font-bold">{activeHotspot.areaLabel} (~400m area)</p>
+            <p>
+              Active: {activeHotspot.activeHotspots} · Resolved: {activeHotspot.resolvedCount}
+            </p>
+            <p>Category: {activeHotspot.primaryWasteType.replace('_', ' ')}</p>
+          </div>
+        </InfoWindow>
+      )}
+    </GoogleMap>
+  );
+}
 
 export function WasteHeatmap({
   hotspots,
@@ -53,13 +220,19 @@ export function WasteHeatmap({
   onLocateMe?: () => void;
   locating?: boolean;
 }) {
+  const { language } = useApp();
   const mapElRef = useRef<HTMLDivElement>(null);
   const mapRef = useRef<L.Map | null>(null);
   const layerGroupRef = useRef<L.LayerGroup | null>(null);
   const [viewMode, setViewMode] = useState<'split' | 'list'>('split');
+  const [focusCoords, setFocusCoords] = useState<{ lat: number; lng: number } | null>(null);
+  const [googleFailed, setGoogleFailed] = useState(false);
+
+  const useGoogleMaps =
+    Boolean(GOOGLE_MAPS_KEY && !GOOGLE_MAPS_KEY.includes('your-')) && !googleFailed;
 
   useEffect(() => {
-    if (viewMode === 'list' || !mapElRef.current || mapRef.current) return;
+    if (useGoogleMaps || viewMode === 'list' || !mapElRef.current || mapRef.current) return;
 
     const map = L.map(mapElRef.current, {
       center: [12.33, 76.62],
@@ -80,9 +253,10 @@ export function WasteHeatmap({
       mapRef.current = null;
       layerGroupRef.current = null;
     };
-  }, [viewMode]);
+  }, [useGoogleMaps, viewMode]);
 
   useEffect(() => {
+    if (useGoogleMaps) return;
     const map = mapRef.current;
     const group = layerGroupRef.current;
     if (!map || !group) return;
@@ -137,10 +311,11 @@ export function WasteHeatmap({
     if (!selectedBinCode && bounds.length > 0) {
       map.fitBounds(bounds as L.LatLngBoundsExpression, { padding: [36, 36], maxZoom: 14 });
     }
-  }, [hotspots, bins, selectedBinCode, viewMode]);
+  }, [useGoogleMaps, hotspots, bins, selectedBinCode, viewMode]);
 
   const focusPoint = (lat: number, lng: number) => {
-    if (mapRef.current) {
+    setFocusCoords({ lat, lng });
+    if (!useGoogleMaps && mapRef.current) {
       mapRef.current.setView([lat, lng], 15, { animate: true });
     }
   };
@@ -160,7 +335,7 @@ export function WasteHeatmap({
         </div>
         <div className="flex flex-wrap items-center gap-2">
           {onLocateMe && (
-            <Button size="sm" variant="outline" onClick={onLocateMe} loading={locating}>
+            <Button size="sm" variant="secondary" onClick={onLocateMe} loading={locating}>
               <LocateFixed className="h-4 w-4" aria-hidden="true" />
               Near Me (Consent)
             </Button>
@@ -177,11 +352,25 @@ export function WasteHeatmap({
 
       {viewMode === 'split' && (
         <div className="overflow-hidden rounded-[24px] border border-[var(--border-subtle)] shadow-sm">
-          <div
-            ref={mapElRef}
-            className="h-[340px] w-full bg-[var(--bg-sage-muted)] sm:h-[420px]"
-            aria-label="Interactive public waste hotspot and dustbin map"
-          />
+          {useGoogleMaps ? (
+            <div className="h-[340px] w-full bg-[var(--bg-sage-muted)] sm:h-[420px]">
+              <APIProvider apiKey={GOOGLE_MAPS_KEY} language={language} region="IN" libraries={['marker']}>
+                <GoogleHeatmapCanvas
+                  hotspots={hotspots}
+                  bins={bins}
+                  selectedBinCode={selectedBinCode}
+                  focusCoords={focusCoords}
+                  onAuthFailure={() => setGoogleFailed(true)}
+                />
+              </APIProvider>
+            </div>
+          ) : (
+            <div
+              ref={mapElRef}
+              className="h-[340px] w-full bg-[var(--bg-sage-muted)] sm:h-[420px]"
+              aria-label="Interactive public waste hotspot and dustbin map"
+            />
+          )}
         </div>
       )}
 

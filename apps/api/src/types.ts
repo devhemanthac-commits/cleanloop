@@ -14,6 +14,10 @@ export interface Env {
   MEDIA_TOKEN_SECRET: string;
   REQUIRE_ADMIN_MFA?: string;
   ENABLE_LOCAL_DEV_AUTH?: string;
+  AWS_REGION?: string;
+  AWS_SES_FROM_EMAIL?: string;
+  AWS_ACCESS_KEY_ID?: string;
+  AWS_SECRET_ACCESS_KEY?: string;
 }
 
 export interface AuthUser {

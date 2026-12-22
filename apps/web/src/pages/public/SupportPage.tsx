@@ -19,17 +19,22 @@ export function SupportPage() {
         <div className="grid gap-6 md:grid-cols-3">
           <Card className="flex flex-col justify-between gap-4">
             <div className="space-y-3">
-              <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-[var(--bg-sage)] text-[var(--brand-leaf)]">
-                <IndianRupee className="h-6 w-6" aria-hidden="true" />
-              </span>
-              <h2 className="text-xl font-bold">Financial Project Pledges</h2>
+              <div className="flex items-center justify-between gap-2">
+                <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-[var(--bg-sage)] text-[var(--brand-leaf)]">
+                  <IndianRupee className="h-6 w-6" aria-hidden="true" />
+                </span>
+                <span className="rounded-full bg-[var(--accent-terracotta-soft)] px-3 py-1 text-xs font-bold text-[var(--accent-terracotta)]">
+                  Coming Soon
+                </span>
+              </div>
+              <h2 className="text-xl font-bold">Financial Support</h2>
               <p className="text-sm text-[var(--text-secondary)]">
-                Record a pledge toward gloves, safety kits, or bin hardware. Online payment gateways are activated only after verified operator merchant compliance and receipt rules are enabled.
+                Online payment contributions for gloves, safety kits, and bin hardware are coming soon once verified merchant onboarding, receipt, and refund rules are configured.
               </p>
             </div>
-            <Link to="/get-started">
-              <Button variant="outline" className="w-full">Sign In to Pledge</Button>
-            </Link>
+            <Button variant="secondary" className="w-full" disabled>
+              Online Payments Coming Soon
+            </Button>
           </Card>
 
           <Card className="flex flex-col justify-between gap-4">

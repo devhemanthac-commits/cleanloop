@@ -161,6 +161,7 @@ export function FacultyReportReviewPage() {
                           <Button
                             size="sm"
                             variant="danger"
+                            disabled={(reasonById[r.id] || '').trim().length < 4}
                             onClick={() => reviewAction(r.id, 'reject')}
                             loading={busyId === r.id}
                           >
@@ -190,6 +191,7 @@ export function FacultyReportReviewPage() {
                           </Select>
                           <Button
                             size="sm"
+                            disabled={!teamSelect[r.id]}
                             onClick={() => reviewAction(r.id, 'assign')}
                             loading={busyId === r.id}
                           >

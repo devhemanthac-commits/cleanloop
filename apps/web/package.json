@@ -14,6 +14,7 @@
     "@hookform/resolvers": "^5.2.2",
     "@react-three/fiber": "^9.8.2",
     "@tanstack/react-query": "^5.99.1",
+    "@vis.gl/react-google-maps": "^1.10.2",
     "firebase": "^12.12.0",
     "framer-motion": "^12.38.0",
     "leaflet": "^1.9.4",

@@ -32,11 +32,11 @@ export function Button({
   ...rest
 }: ButtonProps) {
   const base =
-    'inline-flex items-center justify-center gap-2 whitespace-nowrap font-semibold rounded-full transition-all duration-150 cursor-pointer disabled:opacity-55 disabled:cursor-not-allowed select-none';
+    'inline-flex items-center justify-center gap-2 text-center leading-tight font-semibold rounded-full transition-all duration-150 cursor-pointer disabled:opacity-55 disabled:cursor-not-allowed select-none';
   const sizes = {
-    sm: 'min-h-[40px] px-4 text-sm',
-    md: 'min-h-[46px] px-6 text-sm sm:text-base',
-    lg: 'min-h-[52px] px-7 text-base',
+    sm: 'min-h-[40px] px-4 py-2 text-sm',
+    md: 'min-h-[46px] px-5 py-2.5 text-sm sm:text-base',
+    lg: 'min-h-[52px] px-7 py-3 text-base',
   };
   const variants = {
     primary:
@@ -344,6 +344,7 @@ export function ConfirmDialog({
   title,
   description,
   confirmLabel = 'Confirm',
+  confirmDisabled = false,
   variant = 'primary',
   loading = false,
   onConfirm,
@@ -354,6 +355,7 @@ export function ConfirmDialog({
   title: string;
   description: string;
   confirmLabel?: string;
+  confirmDisabled?: boolean;
   variant?: 'primary' | 'danger';
   loading?: boolean;
   onConfirm: () => void;
@@ -392,6 +394,7 @@ export function ConfirmDialog({
             variant={variant === 'danger' ? 'danger' : 'primary'}
             onClick={onConfirm}
             loading={loading}
+            disabled={confirmDisabled}
           >
             {confirmLabel}
           </Button>

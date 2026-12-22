@@ -1,6 +1,7 @@
 import { Hono } from 'hono';
 import {
   createReportSchema,
+  haversineDistanceKm,
   reviewReportSchema,
   snapToCoarseGrid,
   validateReportTransition,
@@ -282,6 +283,43 @@ reportRoutes.post('/:id/review', async (c) => {
     }
     if (report.college_id && report.college_id !== user.collegeId) {
       throw new HttpError(403, 'CROSS_COLLEGE_FORBIDDEN', 'Cannot review reports belonging to another college.');
+    }
+    if (!report.college_id) {
+      const col = await c.env.DB.prepare(
+        `SELECT service_area_center_lat, service_area_center_lng, service_area_radius_km FROM colleges WHERE id = ?`
+      )
+        .bind(user.collegeId)
+        .first<{
+          service_area_center_lat: number | null;
+          service_area_center_lng: number | null;
+          service_area_radius_km: number;
+        }>();
+      const coords = await c.env.DB.prepare(
+        `SELECT exact_lat, exact_lng FROM waste_reports WHERE id = ?`
+      )
+        .bind(report.id)
+        .first<{ exact_lat: number; exact_lng: number }>();
+      if (
+        col?.service_area_center_lat !== null &&
+        col?.service_area_center_lat !== undefined &&
+        col?.service_area_center_lng !== null &&
+        col?.service_area_center_lng !== undefined &&
+        coords
+      ) {
+        const dist = haversineDistanceKm(
+          coords.exact_lat,
+          coords.exact_lng,
+          col.service_area_center_lat,
+          col.service_area_center_lng
+        );
+        if (dist > col.service_area_radius_km) {
+          throw new HttpError(
+            403,
+            'OUTSIDE_SERVICE_AREA',
+            'This report falls outside your college NSS service radius.'
+          );
+        }
+      }
     }
   }
 

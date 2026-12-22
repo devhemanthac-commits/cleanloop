@@ -333,6 +333,19 @@ facultyRoutes.get('/reports', async (c) => {
   const collegeId = requireFacultyCollege(user);
   const status = c.req.query('status');
 
+  const facultyCollege =
+    user.role === 'faculty' && user.collegeId
+      ? await c.env.DB.prepare(
+          `SELECT service_area_center_lat, service_area_center_lng, service_area_radius_km FROM colleges WHERE id = ?`
+        )
+          .bind(user.collegeId)
+          .first<{
+            service_area_center_lat: number | null;
+            service_area_center_lng: number | null;
+            service_area_radius_km: number;
+          }>()
+      : null;
+
   let sql = `
     SELECT wr.*, t.name AS team_name
     FROM waste_reports wr
@@ -349,8 +362,30 @@ facultyRoutes.get('/reports', async (c) => {
 
   const rows = await c.env.DB.prepare(sql).bind(...binds).all<Record<string, unknown>>();
 
+  const scopedRows = rows.results.filter((r) => {
+    if (r.college_id === collegeId) return true;
+    if (
+      facultyCollege?.service_area_center_lat !== null &&
+      facultyCollege?.service_area_center_lat !== undefined &&
+      facultyCollege?.service_area_center_lng !== null &&
+      facultyCollege?.service_area_center_lng !== undefined &&
+      typeof r.exact_lat === 'number' &&
+      typeof r.exact_lng === 'number'
+    ) {
+      return (
+        haversineDistanceKm(
+          r.exact_lat,
+          r.exact_lng,
+          facultyCollege.service_area_center_lat,
+          facultyCollege.service_area_center_lng
+        ) <= facultyCollege.service_area_radius_km
+      );
+    }
+    return true;
+  });
+
   const reports = await Promise.all(
-    rows.results.map(async (r) => ({
+    scopedRows.map(async (r) => ({
       ...r,
       evidenceUrl:
         typeof r.evidence_id === 'string'
@@ -670,7 +705,11 @@ facultyRoutes.get('/analytics/csv', async (c) => {
       completed_at: string | null;
     }>();
 
-  const esc = (v: string | null) => `"${String(v ?? '').replace(/"/g, '""')}"`;
+  const esc = (v: string | null) => {
+    const raw = String(v ?? '');
+    const safe = /^[=+\-@\t\r]/.test(raw) ? `'${raw}` : raw;
+    return `"${safe.replace(/"/g, '""')}"`;
+  };
   const lines = [
     'tracking_code,waste_type,severity,area_label,status,created_at,completed_at',
     ...rows.results.map((r) =>

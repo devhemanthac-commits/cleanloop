@@ -18,7 +18,8 @@ export function SignInPage({ adminMode = false }: { adminMode?: boolean }) {
   const [searchParams] = useSearchParams();
   const navigate = useNavigate();
 
-  const intent = searchParams.get('intent') || 'contributor';
+  const explicitIntent = searchParams.get('intent');
+  const intent = explicitIntent || 'contributor';
   const [mode, setMode] = useState<'signin' | 'signup' | 'reset'>('signin');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -41,6 +42,16 @@ export function SignInPage({ adminMode = false }: { adminMode?: boolean }) {
       }
       if (intent === 'faculty' && session.user.role === 'contributor') {
         return <Navigate to="/onboarding/faculty" replace />;
+      }
+      if (!explicitIntent && session.user.role === 'contributor') {
+        const facStatus = String(session.membershipSummary?.facultyApplication?.status || '');
+        if (['pending', 'rejected', 'revoked', 'clarification_needed'].includes(facStatus)) {
+          return <Navigate to="/onboarding/faculty" replace />;
+        }
+        const stuStatus = String(session.membershipSummary?.studentMembership?.status || '');
+        if (['pending', 'rejected', 'revoked'].includes(stuStatus)) {
+          return <Navigate to="/onboarding/student" replace />;
+        }
       }
       if (!session.user.onboardingCompleted && session.user.role === 'contributor') {
         return <Navigate to={`/onboarding/${intent}`} replace />;
@@ -109,6 +120,13 @@ export function SignInPage({ adminMode = false }: { adminMode?: boolean }) {
     try {
       await localDevSignIn(presetEmail || devEmail, undefined, mfa || adminMode);
       await refetchSession();
+      if (presetEmail === 'admin@cleanloop.local.example') {
+        navigate('/admin');
+      } else if (presetEmail === 'pending.faculty@rvce.example.edu') {
+        navigate('/onboarding/faculty');
+      } else if (presetEmail === 'pending.student@vvce.example.edu') {
+        navigate('/onboarding/student');
+      }
     } catch (err) {
       setError((err as Error).message);
     } finally {
@@ -263,11 +281,14 @@ export function SignInPage({ adminMode = false }: { adminMode?: boolean }) {
         </Card>
 
         {showLocalDevTools && (
-          <Card variant="sage" className="space-y-3 border-dashed">
+          <Card variant="sage" className="space-y-3">
             <div className="flex items-center gap-2 text-sm font-bold text-[var(--brand-forest)]">
               <ShieldAlert className="h-4 w-4 text-[var(--accent-terracotta)]" aria-hidden="true" />
-              <span>Local Development Test Sign-In (Excluded from Production Builds)</span>
+              <span>Direct Demo Role Access (Local & Preview Only)</span>
             </div>
+            <p className="text-xs text-[var(--text-secondary)]">
+              Jump directly into any role workspace for quick verification. Excluded automatically from production builds.
+            </p>
             <div className="flex flex-col gap-2 sm:flex-row">
               <Input
                 aria-label="Local test account email"
@@ -279,31 +300,62 @@ export function SignInPage({ adminMode = false }: { adminMode?: boolean }) {
                 Local Sign In
               </Button>
             </div>
-            {!adminMode && (
-              <div className="flex flex-wrap gap-2 text-xs">
+            <div className="flex flex-wrap gap-2 text-xs">
+              {adminMode ? (
                 <Button
                   size="sm"
-                  variant="outline"
-                  onClick={() => handleLocalDevLogin('citizen@cleanloop.local.example')}
+                  variant="secondary"
+                  onClick={() => handleLocalDevLogin('admin@cleanloop.local.example', true)}
                 >
-                  Seeded Citizen
+                  Seeded Admin
                 </Button>
-                <Button
-                  size="sm"
-                  variant="outline"
-                  onClick={() => handleLocalDevLogin('student1@vvce.example.edu')}
-                >
-                  Seeded Student
-                </Button>
-                <Button
-                  size="sm"
-                  variant="outline"
-                  onClick={() => handleLocalDevLogin('faculty1@vvce.example.edu')}
-                >
-                  Seeded Faculty
-                </Button>
-              </div>
-            )}
+              ) : (
+                <>
+                  <Button
+                    size="sm"
+                    variant="secondary"
+                    onClick={() => handleLocalDevLogin('citizen@cleanloop.local.example')}
+                  >
+                    Seeded Citizen
+                  </Button>
+                  <Button
+                    size="sm"
+                    variant="secondary"
+                    onClick={() => handleLocalDevLogin('student1@vvce.example.edu')}
+                  >
+                    Seeded Student
+                  </Button>
+                  <Button
+                    size="sm"
+                    variant="secondary"
+                    onClick={() => handleLocalDevLogin('pending.student@vvce.example.edu')}
+                  >
+                    Pending Student
+                  </Button>
+                  <Button
+                    size="sm"
+                    variant="secondary"
+                    onClick={() => handleLocalDevLogin('faculty1@vvce.example.edu')}
+                  >
+                    Seeded Faculty
+                  </Button>
+                  <Button
+                    size="sm"
+                    variant="secondary"
+                    onClick={() => handleLocalDevLogin('pending.faculty@rvce.example.edu')}
+                  >
+                    Pending Faculty
+                  </Button>
+                  <Button
+                    size="sm"
+                    variant="secondary"
+                    onClick={() => handleLocalDevLogin('admin@cleanloop.local.example', true)}
+                  >
+                    Seeded Admin
+                  </Button>
+                </>
+              )}
+            </div>
           </Card>
         )}
 

@@ -10,7 +10,9 @@ INSERT OR IGNORE INTO users (id, email, email_verified, display_name, city, lang
 VALUES
   ('usr_admin_demo', 'admin@cleanloop.local.example', 1, 'System Admin (Demo)', 'Mysuru', 'en', 'admin', 'active', NULL, 1, 1),
   ('usr_fac_1', 'faculty1@vvce.example.edu', 1, 'Dr. Kavitha Rao (Demo Faculty)', 'Mysuru', 'en', 'faculty', 'active', 'col_demo_1', 0, 1),
+  ('usr_fac_pending', 'pending.faculty@rvce.example.edu', 1, 'Prof. Rohan Desai (Pending Faculty)', 'Bengaluru', 'en', 'contributor', 'active', NULL, 0, 1),
   ('usr_stu_1', 'student1@vvce.example.edu', 1, 'Aarav N (Demo Student)', 'Mysuru', 'kn', 'student', 'active', 'col_demo_1', 0, 1),
+  ('usr_stu_pending', 'pending.student@vvce.example.edu', 1, 'Neha M (Pending Student)', 'Mysuru', 'en', 'contributor', 'active', NULL, 0, 1),
   ('usr_stu_2', 'student2@sahyadri.example.edu', 1, 'Diya S (Demo Student 2)', 'Mysuru', 'en', 'student', 'active', 'col_demo_2', 0, 1),
   ('usr_cit_1', 'citizen@cleanloop.local.example', 1, 'Meera K (Demo Citizen)', 'Mysuru', 'en', 'contributor', 'active', NULL, 0, 1);
 
@@ -21,7 +23,8 @@ VALUES
 
 INSERT OR IGNORE INTO faculty_applications (id, user_id, college_id, college_name, department, position, official_email, official_domain, verification_note, status, reviewed_by_admin_id, decision_reason, reviewed_at)
 VALUES
-  ('fapp_demo_1', 'usr_fac_1', 'col_demo_1', 'Vidyavardhaka College of Engineering (Demo Unit)', 'Computer Science', 'NSS Program Officer', 'faculty1@vvce.example.edu', 'vvce.example.edu', 'Synthetic local seed verification', 'approved', 'usr_admin_demo', 'Local seed approval', datetime('now'));
+  ('fapp_demo_1', 'usr_fac_1', 'col_demo_1', 'Vidyavardhaka College of Engineering (Demo Unit)', 'Computer Science', 'NSS Program Officer', 'faculty1@vvce.example.edu', 'vvce.example.edu', 'Synthetic local seed verification', 'approved', 'usr_admin_demo', 'Local seed approval', datetime('now')),
+  ('fapp_demo_pending', 'usr_fac_pending', NULL, 'RV Sustainability Institute (Demo Pending)', 'Environmental Engg', 'NSS Coordinator', 'pending.faculty@rvce.example.edu', 'rvce.example.edu', 'Pending admin review for demo', 'pending', NULL, NULL, NULL);
 
 INSERT OR IGNORE INTO teams (id, college_id, name, mission, leader_user_id, faculty_user_id, schedule_note, status)
 VALUES
@@ -31,6 +34,7 @@ VALUES
 INSERT OR IGNORE INTO student_memberships (id, user_id, college_id, institutional_email, student_usn, department, academic_year, nss_unit, faculty_id, team_id, status, enrollment_method, reviewed_by_user_id, reviewed_at)
 VALUES
   ('sm_demo_1', 'usr_stu_1', 'col_demo_1', 'student1@vvce.example.edu', '4VV23CS001', 'CSE', '3rd Year', 'NSS-KA-MYS-01', 'usr_fac_1', 'tm_demo_1', 'approved', 'auto_domain', 'usr_fac_1', datetime('now')),
+  ('sm_demo_pending', 'usr_stu_pending', 'col_demo_1', 'pending.student@vvce.example.edu', '4VV24CS042', 'CSE', '2nd Year', 'NSS-KA-MYS-01', NULL, NULL, 'pending', 'faculty_approved', NULL, NULL),
   ('sm_demo_2', 'usr_stu_2', 'col_demo_2', 'student2@sahyadri.example.edu', '4SH23EC012', 'ECE', '2nd Year', 'NSS-KA-MYS-02', 'usr_admin_demo', 'tm_demo_2', 'approved', 'faculty_approved', 'usr_admin_demo', datetime('now'));
 
 INSERT OR IGNORE INTO team_members (id, team_id, user_id, college_id, role_in_team, responsibilities)

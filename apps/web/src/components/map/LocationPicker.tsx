@@ -1,7 +1,21 @@
 import React, { useEffect, useRef, useState } from 'react';
 import L from 'leaflet';
+import {
+  APIProvider,
+  APILoadingStatus,
+  AdvancedMarker,
+  Map as GoogleMap,
+  Pin,
+  useApiLoadingStatus,
+  useMap,
+} from '@vis.gl/react-google-maps';
 import { LocateFixed, MapPin } from 'lucide-react';
+import { useApp } from '../../hooks/useAppContext';
 import { Alert, Button, Input } from '../ui/primitives';
+
+const GOOGLE_MAPS_KEY = (import.meta.env.VITE_GOOGLE_MAPS_API_KEY as string | undefined) || '';
+const GOOGLE_MAPS_MAP_ID =
+  (import.meta.env.VITE_GOOGLE_MAPS_MAP_ID as string | undefined) || 'DEMO_MAP_ID';
 
 const TILE_URL =
   (import.meta.env.VITE_MAP_TILE_URL as string | undefined) ||
@@ -17,6 +31,58 @@ export interface PickedLocation {
   source: 'gps' | 'manual';
 }
 
+function GoogleLocationPickerMap({
+  value,
+  onPick,
+  onAuthFailure,
+}: {
+  value: PickedLocation;
+  onPick: (lat: number, lng: number) => void;
+  onAuthFailure: () => void;
+}) {
+  const status = useApiLoadingStatus();
+  const map = useMap();
+
+  useEffect(() => {
+    if (status === APILoadingStatus.AUTH_FAILURE || status === APILoadingStatus.FAILED) {
+      onAuthFailure();
+    }
+  }, [status, onAuthFailure]);
+
+  useEffect(() => {
+    if (map) {
+      map.panTo({ lat: value.lat, lng: value.lng });
+    }
+  }, [map, value.lat, value.lng]);
+
+  return (
+    <GoogleMap
+      mapId={GOOGLE_MAPS_MAP_ID}
+      defaultCenter={{ lat: value.lat, lng: value.lng }}
+      defaultZoom={14}
+      gestureHandling="greedy"
+      internalUsageAttributionIds={['gmp_git_agentskills_v1']}
+      onClick={(ev) => {
+        const ll = ev.detail.latLng;
+        if (ll) onPick(Number(ll.lat.toFixed(6)), Number(ll.lng.toFixed(6)));
+      }}
+      style={{ width: '100%', height: '100%' }}
+    >
+      <AdvancedMarker
+        position={{ lat: value.lat, lng: value.lng }}
+        draggable
+        onDragEnd={(ev) => {
+          const ll = ev.latLng;
+          if (ll) onPick(Number(ll.lat().toFixed(6)), Number(ll.lng().toFixed(6)));
+        }}
+        title="Selected waste spot pin (drag or tap map)"
+      >
+        <Pin background="#D68A49" borderColor="#143C2B" glyphColor="#FFFFFF" />
+      </AdvancedMarker>
+    </GoogleMap>
+  );
+}
+
 export function LocationPicker({
   value,
   onChange,
@@ -24,14 +90,19 @@ export function LocationPicker({
   value: PickedLocation;
   onChange: (next: PickedLocation) => void;
 }) {
+  const { language } = useApp();
   const mapElRef = useRef<HTMLDivElement>(null);
   const mapRef = useRef<L.Map | null>(null);
   const markerRef = useRef<L.CircleMarker | null>(null);
   const [gpsStatus, setGpsStatus] = useState<string | null>(null);
   const [gpsLoading, setGpsLoading] = useState(false);
+  const [googleFailed, setGoogleFailed] = useState(false);
+
+  const useGoogleMaps =
+    Boolean(GOOGLE_MAPS_KEY && !GOOGLE_MAPS_KEY.includes('your-')) && !googleFailed;
 
   useEffect(() => {
-    if (!mapElRef.current || mapRef.current) return;
+    if (useGoogleMaps || !mapElRef.current || mapRef.current) return;
 
     const map = L.map(mapElRef.current, {
       center: [value.lat, value.lng],
@@ -68,14 +139,14 @@ export function LocationPicker({
       mapRef.current = null;
       markerRef.current = null;
     };
-  }, []);
+  }, [useGoogleMaps]);
 
   useEffect(() => {
-    if (markerRef.current && mapRef.current) {
+    if (!useGoogleMaps && markerRef.current && mapRef.current) {
       markerRef.current.setLatLng([value.lat, value.lng]);
       mapRef.current.panTo([value.lat, value.lng]);
     }
-  }, [value.lat, value.lng]);
+  }, [useGoogleMaps, value.lat, value.lng]);
 
   const requestOneTimeGps = () => {
     if (!navigator.geolocation) {
@@ -124,11 +195,26 @@ export function LocationPicker({
       {gpsStatus && <Alert variant="info">{gpsStatus}</Alert>}
 
       <div className="overflow-hidden rounded-2xl border border-[var(--border-subtle)]">
-        <div
-          ref={mapElRef}
-          className="h-[240px] w-full bg-[var(--bg-sage-muted)]"
-          aria-label="Tap map to select waste location pin"
-        />
+        {useGoogleMaps ? (
+          <div className="h-[240px] w-full bg-[var(--bg-sage-muted)]">
+            <APIProvider apiKey={GOOGLE_MAPS_KEY} language={language} region="IN" libraries={['marker']}>
+              <GoogleLocationPickerMap
+                value={value}
+                onPick={(lat, lng) => {
+                  onChange({ lat, lng, gpsAccuracyM: null, source: 'manual' });
+                  setGpsStatus('Pin placed manually on Google Map.');
+                }}
+                onAuthFailure={() => setGoogleFailed(true)}
+              />
+            </APIProvider>
+          </div>
+        ) : (
+          <div
+            ref={mapElRef}
+            className="h-[240px] w-full bg-[var(--bg-sage-muted)]"
+            aria-label="Tap map to select waste location pin"
+          />
+        )}
       </div>
 
       <div className="grid grid-cols-2 gap-3">

@@ -185,26 +185,41 @@ membershipRoutes.post('/faculty/apply', async (c) => {
   }
 
   const body = facultyApplicationSchema.parse(await c.req.json());
-  const domain = extractEmailDomain(body.officialEmail);
-  if (!domain || isConsumerEmailDomain(domain)) {
+  const loginDomain = extractEmailDomain(user.email);
+  const officialDomain = extractEmailDomain(body.officialEmail);
+  if (!loginDomain || isConsumerEmailDomain(loginDomain)) {
+    throw new HttpError(
+      403,
+      'INSTITUTIONAL_LOGIN_REQUIRED',
+      'Sign in using your verified institutional college email address before applying as NSS faculty.'
+    );
+  }
+  if (!officialDomain || isConsumerEmailDomain(officialDomain) || loginDomain !== officialDomain) {
     throw new HttpError(
       400,
       'INSTITUTIONAL_EMAIL_REQUIRED',
-      'Official institutional college email domain is required (personal Gmail/Yahoo/Outlook addresses cannot be used for faculty verification).'
+      'Official institutional email must match your verified login email domain (personal Gmail/Yahoo/Outlook addresses cannot be used).'
     );
   }
 
-  const existingPending = await c.env.DB.prepare(
-    `SELECT id, status FROM faculty_applications WHERE user_id = ? AND status IN ('pending', 'approved')`
+  const latestApp = await c.env.DB.prepare(
+    `SELECT id, status FROM faculty_applications WHERE user_id = ? ORDER BY updated_at DESC LIMIT 1`
   )
     .bind(user.id)
     .first<{ id: string; status: string }>();
 
-  if (existingPending?.status === 'approved') {
+  if (latestApp?.status === 'approved') {
     throw new HttpError(409, 'ALREADY_APPROVED', 'Your faculty account is already approved.');
   }
-  if (existingPending?.status === 'pending') {
+  if (latestApp?.status === 'pending') {
     throw new HttpError(409, 'APPLICATION_PENDING', 'You already have a faculty application under admin review.');
+  }
+  if (latestApp?.status === 'revoked') {
+    throw new HttpError(
+      403,
+      'FACULTY_ACCESS_REVOKED',
+      'Your previous coordinator access was revoked. Contact a system administrator to appeal.'
+    );
   }
 
   const id = randomId('fapp');
@@ -221,7 +236,7 @@ membershipRoutes.post('/faculty/apply', async (c) => {
       body.department,
       body.position,
       body.officialEmail.toLowerCase(),
-      domain,
+      officialDomain,
       body.verificationProofEvidenceId || null,
       body.verificationNote
     )

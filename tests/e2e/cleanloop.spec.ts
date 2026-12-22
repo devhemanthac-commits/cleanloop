@@ -76,6 +76,10 @@ test.describe('CleanLoop 2.0 Public & Mobile-First Experience', () => {
     await page.goto('/app/report');
     await expect(page.getByRole('heading', { name: /Report Waste Spot/i })).toBeVisible();
 
+    // Submit stays disabled until photo & consent are provided
+    const submitBtn = page.getByRole('button', { name: /Submit Waste Report/i });
+    await expect(submitBtn).toBeDisabled();
+
     // Attach synthetic PNG via file chooser input
     const fileInput = page.locator('#report-photo-input');
     await fileInput.setInputFiles({
@@ -96,12 +100,48 @@ test.describe('CleanLoop 2.0 Public & Mobile-First Experience', () => {
       .getByLabel(/I confirm this photo avoids identifiable faces/i)
       .check();
 
-    await page.getByRole('button', { name: /Submit Waste Report/i }).click();
+    await expect(submitBtn).toBeEnabled();
+    await submitBtn.click();
 
     await expect(page.getByRole('heading', { name: /Waste Report Received/i })).toBeVisible({
       timeout: 15_000,
     });
     await expect(page.getByText(/CL-2026-/)).toBeVisible();
+
+    // Sponsor financial payment button stays disabled as Coming Soon
+    await page.goto('/app/sponsor');
+    await expect(
+      page.getByRole('button', { name: /Financial Support — Coming Soon/i })
+    ).toBeDisabled();
+  });
+
+  test('pending faculty coordinator sees disabled dashboard button and unified college selector with Other option', async ({
+    page,
+  }) => {
+    await page.goto('/auth/sign-in');
+    const pendingFacBtn = page.getByRole('button', { name: 'Pending Faculty' });
+    await expect(pendingFacBtn).toBeVisible({ timeout: 10_000 });
+    await pendingFacBtn.click();
+    await page.waitForURL(/\/onboarding\/faculty/);
+
+    const enterDashBtn = page.getByRole('button', {
+      name: /Enter NSS Coordinator Dashboard/i,
+    });
+    await expect(enterDashBtn).toBeDisabled();
+
+    // Sign out before testing fresh faculty onboarding selector flow
+    await page.getByRole('button', { name: 'Sign Out' }).click();
+    await page.waitForURL(/\/auth\/sign-in/);
+
+    // Verify single college selector reveals custom input only when Other is chosen
+    await page.getByLabel('Local test account email').fill('new.faculty@mit.example.edu');
+    await page.getByRole('button', { name: 'Local Sign In' }).click();
+    await page.waitForURL(/\/app\/contributor|\/onboarding\//);
+    await page.goto('/onboarding/faculty');
+
+    await expect(page.getByLabel(/Enter College \/ Institution Name/i)).toHaveCount(0);
+    await page.getByLabel(/College \/ Institution/i).selectOption('__other__');
+    await expect(page.getByLabel(/Enter College \/ Institution Name/i)).toBeVisible();
   });
 
   test('seeded faculty coordinator views college-scoped dashboard and zones/bins QR labels', async ({

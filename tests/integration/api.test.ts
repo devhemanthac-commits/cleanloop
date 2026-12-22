@@ -687,5 +687,43 @@ describe('CleanLoop 2.0 End-to-End API Integration & Isolation', () => {
     expect(exportRes.status).toBe(200);
     const exportJson = (await exportRes.json()) as { sponsorships: unknown[] };
     expect(exportJson.sponsorships.length).toBe(1);
+
+    // Gmail login CANNOT spoof institutional faculty application
+    const gmailCookie = await loginAs(app, env, 'attacker@gmail.com', 'Attacker');
+    const spoofFacultyRes = await app.request(
+      'http://localhost/api/membership/faculty/apply',
+      {
+        method: 'POST',
+        headers: { Cookie: gmailCookie, 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          collegeName: 'Test NSS College',
+          department: 'CS',
+          position: 'Dean',
+          officialEmail: 'dean@tnc.edu.in',
+          verificationNote: 'Trying to spoof official email from gmail account',
+        }),
+      },
+      env
+    );
+    expect(spoofFacultyRes.status).toBe(403);
+
+    // CSV formula injection defense on faculty analytics export
+    await env.DB.prepare(
+      `INSERT INTO evidence_files (id, owner_user_id, college_id, evidence_kind, r2_key, mime_type, size_bytes, sha256_hex, retention_expires_at)
+       VALUES ('ev_csv', 'usr_cit', 'col_1', 'report_initial', 'evidence/csv.jpg', 'image/jpeg', 10, 'abc', datetime('now', '+30 days'))`
+    ).run();
+    await env.DB.prepare(
+      `INSERT INTO waste_reports (id, tracking_code, reporter_user_id, idempotency_key, college_id, evidence_id, waste_type, severity, estimated_volume, landmark, area_label, description, exact_lat, exact_lng, location_source, coarse_cell_id, coarse_lat, coarse_lng, status)
+       VALUES ('rep_csv', 'CL-2026-CSV01', 'usr_cit', 'idem-csv-1', 'col_1', 'ev_csv', 'plastic', 'low', 'small_bag', 'Gate', '=CMD|calc', 'Formula test report description', 12.3, 76.6, 'manual', 'cell_1', 12.3, 76.6, 'verified')`
+    ).run();
+
+    const csvRes = await app.request(
+      'http://localhost/api/faculty/analytics/csv',
+      { headers: { Cookie: facCookie } },
+      env
+    );
+    expect(csvRes.status).toBe(200);
+    const csvText = await csvRes.text();
+    expect(csvText).toContain(`"'=CMD|calc"`);
   });
 });

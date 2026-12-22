@@ -33,7 +33,20 @@ export function createApp() {
     secureHeaders({
       contentSecurityPolicy: {
         defaultSrc: ["'self'"],
-        imgSrc: ["'self'", 'data:', 'blob:', 'https://tile.openstreetmap.org'],
+        scriptSrc: ["'self'", 'https://maps.googleapis.com'],
+        connectSrc: ["'self'", 'https://maps.googleapis.com', 'https://*.googleapis.com'],
+        styleSrc: ["'self'", "'unsafe-inline'", 'https://fonts.googleapis.com'],
+        fontSrc: ["'self'", 'https://fonts.gstatic.com'],
+        imgSrc: [
+          "'self'",
+          'data:',
+          'blob:',
+          'https://tile.openstreetmap.org',
+          'https://maps.googleapis.com',
+          'https://maps.gstatic.com',
+          'https://*.gstatic.com',
+          'https://*.googleapis.com',
+        ],
       },
       xFrameOptions: 'DENY',
       referrerPolicy: 'strict-origin-when-cross-origin',
