@@ -1,0 +1,92 @@
+@import "tailwindcss";
+@import "leaflet/dist/leaflet.css";
+@import "./tokens.css";
+
+@layer base {
+  html {
+    font-family:
+      'Plus Jakarta Sans',
+      'Inter',
+      'Noto Sans',
+      'Noto Sans Devanagari',
+      'Noto Sans Kannada',
+      'Noto Sans Gujarati',
+      'Noto Sans Bengali',
+      system-ui,
+      -apple-system,
+      sans-serif;
+    background-color: var(--bg-canvas);
+    color: var(--text-primary);
+    scroll-behavior: smooth;
+    overflow-x: clip;
+  }
+
+  body {
+    margin: 0;
+    min-height: 100vh;
+    background-color: var(--bg-canvas);
+    color: var(--text-primary);
+    line-height: 1.6;
+    overflow-x: clip;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  h1, h2, h3, h4 {
+    font-family: 'Plus Jakarta Sans', 'Inter', 'Noto Sans', sans-serif;
+    letter-spacing: -0.02em;
+    color: var(--brand-forest);
+  }
+
+  a:focus-visible,
+  button:focus-visible,
+  input:focus-visible,
+  select:focus-visible,
+  textarea:focus-visible,
+  [tabindex]:focus-visible {
+    outline: 3px solid var(--ring-focus);
+    outline-offset: 2px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* Organic card radii & utility classes */
+.cl-card {
+  background-color: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: 24px;
+  box-shadow: var(--shadow-card);
+}
+
+.cl-card-sage {
+  background-color: var(--bg-sage);
+  border: 1px solid var(--border-subtle);
+  border-radius: 24px;
+}
+
+.cl-touch {
+  min-height: 44px;
+  min-width: 44px;
+}
+
+/* Ensure Leaflet map tiles and controls stay readable in dark mode without distorting pins */
+.dark .leaflet-tile-pane {
+  filter: brightness(0.85) contrast(1.04) saturate(0.9);
+}
+
+@media print {
+  .no-print {
+    display: none !important;
+  }
+}

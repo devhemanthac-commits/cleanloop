@@ -1,0 +1,32 @@
+{
+  "name": "cleanloop-v2",
+  "private": true,
+  "version": "2.0.0",
+  "description": "CleanLoop 2.0 — Small actions. Cleaner communities.",
+  "type": "module",
+  "workspaces": [
+    "packages/*",
+    "apps/*"
+  ],
+  "scripts": {
+    "dev:api": "npm --workspace=apps/api run dev",
+    "dev:web": "npm --workspace=apps/web run dev",
+    "build": "npm --workspace=packages/shared run build && npm --workspace=apps/web run build",
+    "typecheck": "npm --workspace=packages/shared run typecheck && npm --workspace=apps/api run typecheck && npm --workspace=apps/web run typecheck",
+    "test": "vitest run",
+    "test:unit": "vitest run tests/unit",
+    "test:integration": "vitest run tests/integration",
+    "test:e2e": "playwright test",
+    "db:migrate:local": "npm --workspace=apps/api run db:migrate:local",
+    "db:seed:local": "npm --workspace=apps/api run db:seed:local",
+    "verify:bundle": "node apps/api/scripts/verify-bundle.mjs"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.59.1",
+    "@types/better-sqlite3": "^7.6.13",
+    "@types/node": "^22.15.0",
+    "better-sqlite3": "^12.8.0",
+    "typescript": "^5.9.3",
+    "vitest": "^4.1.4"
+  }
+}

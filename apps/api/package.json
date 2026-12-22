@@ -1,0 +1,22 @@
+{
+  "name": "@cleanloop/api",
+  "version": "2.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "wrangler dev --port 8787 --ip 127.0.0.1 --local",
+    "typecheck": "tsc --noEmit",
+    "db:migrate:local": "wrangler d1 migrations apply cleanloop-v2-db-local --local",
+    "db:seed:local": "wrangler d1 execute cleanloop-v2-db-local --local --file=./seed/local_dev_seed.sql",
+    "deploy:staging": "wrangler deploy --env staging",
+    "deploy:production": "wrangler deploy --env production"
+  },
+  "dependencies": {
+    "@cleanloop/shared": "*",
+    "hono": "^4.13.28"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "^4.20260405.0",
+    "wrangler": "^4.176.2"
+  }
+}

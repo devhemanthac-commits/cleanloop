@@ -1,0 +1,72 @@
+name = "cleanloop-v2-api"
+main = "src/index.ts"
+compatibility_date = "2026-04-01"
+compatibility_flags = ["nodejs_compat"]
+
+# Local development defaults (override secrets in .dev.vars, never here!)
+[vars]
+ENVIRONMENT = "local"
+ALLOWED_ORIGINS = "http://localhost:5173,http://127.0.0.1:5173"
+PUBLIC_APP_URL = "http://localhost:5173"
+REQUIRE_ADMIN_MFA = "false"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "cleanloop-v2-db-local"
+database_id = "00000000-0000-0000-0000-000000000000"
+migrations_dir = "migrations"
+
+[[r2_buckets]]
+binding = "MEDIA_BUCKET"
+bucket_name = "cleanloop-v2-media-local"
+
+# Optional Workers AI (free tier up to 10,000 Neurons/day; advisory only)
+# Uncomment once authenticated to Cloudflare if AI screening is enabled
+# [ai]
+# binding = "AI"
+
+# ------------------------------------------------------------------
+# Isolated Staging Environment (brand new resources, never CleanLoop v1)
+# ------------------------------------------------------------------
+[env.staging]
+name = "cleanloop-v2-api-staging"
+
+[env.staging.vars]
+ENVIRONMENT = "staging"
+ALLOWED_ORIGINS = "https://cleanloop-v2-staging.pages.dev"
+PUBLIC_APP_URL = "https://cleanloop-v2-staging.pages.dev"
+REQUIRE_ADMIN_MFA = "true"
+ENABLE_LOCAL_DEV_AUTH = "false"
+
+[[env.staging.d1_databases]]
+binding = "DB"
+database_name = "cleanloop-v2-db-staging"
+database_id = "REPLACE_WITH_STAGING_D1_ID"
+migrations_dir = "migrations"
+
+[[env.staging.r2_buckets]]
+binding = "MEDIA_BUCKET"
+bucket_name = "cleanloop-v2-media-staging"
+
+# ------------------------------------------------------------------
+# Isolated Production Environment
+# ------------------------------------------------------------------
+[env.production]
+name = "cleanloop-v2-api-prod"
+
+[env.production.vars]
+ENVIRONMENT = "production"
+ALLOWED_ORIGINS = "https://cleanloop-v2.pages.dev"
+PUBLIC_APP_URL = "https://cleanloop-v2.pages.dev"
+REQUIRE_ADMIN_MFA = "true"
+ENABLE_LOCAL_DEV_AUTH = "false"
+
+[[env.production.d1_databases]]
+binding = "DB"
+database_name = "cleanloop-v2-db-prod"
+database_id = "REPLACE_WITH_PROD_D1_ID"
+migrations_dir = "migrations"
+
+[[env.production.r2_buckets]]
+binding = "MEDIA_BUCKET"
+bucket_name = "cleanloop-v2-media-prod"

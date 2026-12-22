@@ -1,0 +1,16 @@
+{
+  "name": "CleanLoop 2.0",
+  "short_name": "CleanLoop",
+  "description": "Small actions. Cleaner communities. Community & NSS verified waste management.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#F7F8F1",
+  "theme_color": "#143C2B",
+  "icons": [
+    {
+      "src": "/icons/cleanloop-mark.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    }
+  ]
+}

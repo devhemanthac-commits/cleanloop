@@ -1,0 +1,9 @@
+# Copy to .dev.vars for local Wrangler dev ONLY (never commit .dev.vars!)
+ENVIRONMENT=local
+ALLOWED_ORIGINS=http://localhost:5173,http://127.0.0.1:5173
+PUBLIC_APP_URL=http://localhost:5173
+FIREBASE_PROJECT_ID=cleanloop-v2-demo-placeholder
+SESSION_SECRET=local-dev-only-replace-before-any-deploy-0123456789abcdef
+MEDIA_TOKEN_SECRET=local-dev-only-media-secret-replace-0123456789abcdef
+REQUIRE_ADMIN_MFA=false
+ENABLE_LOCAL_DEV_AUTH=true
