@@ -101,9 +101,9 @@ export function HomePage() {
             </span>
 
             <h1 className="text-4xl font-extrabold leading-tight sm:text-5xl lg:text-6xl">
-              <GradientText>
-                <BlurText text={translate(language, 'hero', 'headline')} />
-              </GradientText>
+              <BlurText>
+                <GradientText>{translate(language, 'hero', 'headline')}</GradientText>
+              </BlurText>
             </h1>
 
             <p className="max-w-xl text-base text-[var(--text-secondary)] sm:text-lg">

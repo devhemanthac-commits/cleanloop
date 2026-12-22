@@ -64,7 +64,7 @@ export function PublicLayout({ children }: { children: React.ReactNode }) {
                 to={item.to}
                 end={item.to === '/'}
                 className={({ isActive }) =>
-                  `cl-touch inline-flex items-center rounded-xl px-3.5 py-2 text-sm font-semibold transition-colors ${
+                  `cl-touch inline-flex items-center whitespace-nowrap rounded-xl px-3 py-2 text-sm font-semibold transition-colors ${
                     isActive
                       ? 'bg-[var(--bg-sage)] text-[var(--brand-forest)]'
                       : 'text-[var(--text-secondary)] hover:bg-[var(--bg-sage-muted)]'

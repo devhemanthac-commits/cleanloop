@@ -25,25 +25,28 @@ export function GradientText({
  * React Bits inspired BlurText: gentle headline reveal honoring reduced-motion.
  */
 export function BlurText({
+  children,
   text,
   className = '',
 }: {
-  text: string;
+  children?: React.ReactNode;
+  text?: string;
   className?: string;
 }) {
   const { prefersReducedMotion } = useApp();
+  const content = children ?? text;
   if (prefersReducedMotion) {
-    return <span className={className}>{text}</span>;
+    return <span className={className}>{content}</span>;
   }
 
   return (
     <motion.span
       initial={{ opacity: 0, filter: 'blur(6px)', y: 8 }}
       animate={{ opacity: 1, filter: 'blur(0px)', y: 0 }}
-      transition={{ duration: 0.55, ease: 'easeOut' }}
+      transition={{ duration: 0.5, ease: 'easeOut' }}
       className={`inline-block ${className}`}
     >
-      {text}
+      {content}
     </motion.span>
   );
 }
@@ -69,7 +72,7 @@ export function ScrollReveal({
     <motion.div
       initial={{ opacity: 0, y: 18 }}
       whileInView={{ opacity: 1, y: 0 }}
-      viewport={{ once: true, amount: 0.15 }}
+      viewport={{ once: true, amount: 0.05 }}
       transition={{ duration: 0.45, delay, ease: 'easeOut' }}
       className={className}
     >

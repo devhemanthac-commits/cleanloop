@@ -32,7 +32,7 @@ export function Button({
   ...rest
 }: ButtonProps) {
   const base =
-    'inline-flex items-center justify-center gap-2 font-semibold rounded-2xl transition-colors cursor-pointer disabled:opacity-55 disabled:cursor-not-allowed select-none';
+    'inline-flex items-center justify-center gap-2 whitespace-nowrap font-semibold rounded-2xl transition-colors cursor-pointer disabled:opacity-55 disabled:cursor-not-allowed select-none';
   const sizes = {
     sm: 'min-h-[40px] px-3.5 text-sm',
     md: 'min-h-[46px] px-5 text-sm sm:text-base',
