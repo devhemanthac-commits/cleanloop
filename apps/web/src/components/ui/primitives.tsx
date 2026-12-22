@@ -32,23 +32,23 @@ export function Button({
   ...rest
 }: ButtonProps) {
   const base =
-    'inline-flex items-center justify-center gap-2 whitespace-nowrap font-semibold rounded-2xl transition-colors cursor-pointer disabled:opacity-55 disabled:cursor-not-allowed select-none';
+    'inline-flex items-center justify-center gap-2 whitespace-nowrap font-semibold rounded-full transition-all duration-150 cursor-pointer disabled:opacity-55 disabled:cursor-not-allowed select-none';
   const sizes = {
-    sm: 'min-h-[40px] px-3.5 text-sm',
-    md: 'min-h-[46px] px-5 text-sm sm:text-base',
-    lg: 'min-h-[52px] px-6 text-base',
+    sm: 'min-h-[40px] px-4 text-sm',
+    md: 'min-h-[46px] px-6 text-sm sm:text-base',
+    lg: 'min-h-[52px] px-7 text-base',
   };
   const variants = {
     primary:
-      'bg-[var(--brand-leaf)] hover:bg-[var(--brand-leaf-hover)] text-white shadow-sm',
+      'bg-[var(--brand-leaf)] hover:bg-[var(--brand-leaf-hover)] text-white shadow-sm hover:shadow',
     secondary:
-      'bg-[var(--bg-sage)] hover:opacity-90 text-[var(--brand-forest)] border border-[var(--border-subtle)]',
+      'bg-[var(--bg-sage)] hover:bg-[#dce8d2] dark:hover:bg-[#234334] text-[var(--brand-forest)]',
     outline:
-      'bg-transparent hover:bg-[var(--bg-sage-muted)] text-[var(--brand-forest)] border border-[var(--border-strong)]',
+      'bg-[var(--bg-surface)] hover:bg-[var(--bg-sage-muted)] text-[var(--brand-forest)] shadow-sm',
     ghost:
       'bg-transparent hover:bg-[var(--bg-sage-muted)] text-[var(--text-primary)]',
     danger:
-      'bg-[var(--status-danger)] hover:opacity-90 text-white',
+      'bg-[var(--status-danger)] hover:opacity-90 text-white shadow-sm',
   };
 
   return (

@@ -205,7 +205,7 @@ export function WorkspaceLayout({
                 type="button"
                 onClick={() => setMoreDrawerOpen(true)}
                 aria-label="Open navigation menu"
-                className="cl-touch inline-flex items-center justify-center rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 lg:hidden cursor-pointer"
+                className="cl-touch inline-flex items-center justify-center rounded-full bg-[var(--bg-sage-muted)] px-3 lg:hidden cursor-pointer"
               >
                 <Menu className="h-5 w-5" />
               </button>

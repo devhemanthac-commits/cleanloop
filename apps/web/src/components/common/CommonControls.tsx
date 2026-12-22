@@ -27,7 +27,7 @@ export function LanguageSwitcher({ compact = false }: { compact?: boolean }) {
   const { language, setLanguage, translate } = useApp();
 
   return (
-    <div className="inline-flex items-center gap-1.5">
+    <div className="inline-flex items-center gap-1 rounded-full px-2.5 py-1 hover:bg-[var(--bg-sage-muted)] transition-colors">
       <Globe className="h-4 w-4 text-[var(--text-muted)]" aria-hidden="true" />
       <label htmlFor={compact ? 'lang-select-compact' : 'lang-select'} className="sr-only">
         {translate(language, 'common', 'languageLabel')}
@@ -36,10 +36,10 @@ export function LanguageSwitcher({ compact = false }: { compact?: boolean }) {
         id={compact ? 'lang-select-compact' : 'lang-select'}
         value={language}
         onChange={(e) => setLanguage(e.target.value as LanguageCode)}
-        className="min-h-[40px] rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2.5 py-1 text-xs sm:text-sm font-medium text-[var(--text-primary)] cursor-pointer"
+        className="min-h-[36px] bg-transparent pr-1 text-xs sm:text-sm font-semibold text-[var(--text-primary)] cursor-pointer focus:outline-none"
       >
         {LANGUAGES.map((code) => (
-          <option key={code} value={code}>
+          <option key={code} value={code} className="bg-[var(--bg-surface)] text-[var(--text-primary)]">
             {LANGUAGE_LABELS[code].nativeName}
           </option>
         ))}
@@ -57,7 +57,7 @@ export function ThemeToggle() {
       type="button"
       onClick={() => setTheme(isDark ? 'light' : 'dark')}
       aria-label={isDark ? 'Switch to light theme' : 'Switch to dark theme'}
-      className="cl-touch inline-flex items-center justify-center gap-1.5 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 text-xs sm:text-sm font-semibold text-[var(--text-primary)] hover:bg-[var(--bg-sage-muted)] cursor-pointer"
+      className="cl-touch inline-flex items-center justify-center gap-1.5 rounded-full px-3.5 text-xs sm:text-sm font-semibold text-[var(--text-primary)] hover:bg-[var(--bg-sage-muted)] transition-colors cursor-pointer"
     >
       {isDark ? (
         <>

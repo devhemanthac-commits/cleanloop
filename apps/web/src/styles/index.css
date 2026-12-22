@@ -38,13 +38,17 @@
     color: var(--brand-forest);
   }
 
+  :focus:not(:focus-visible) {
+    outline: none;
+  }
+
   a:focus-visible,
   button:focus-visible,
   input:focus-visible,
   select:focus-visible,
   textarea:focus-visible,
   [tabindex]:focus-visible {
-    outline: 3px solid var(--ring-focus);
+    outline: 2.5px solid var(--ring-focus);
     outline-offset: 2px;
   }
 }
@@ -65,15 +69,23 @@
 /* Organic card radii & utility classes */
 .cl-card {
   background-color: var(--bg-surface);
-  border: 1px solid var(--border-subtle);
+  border: 1px solid rgba(20, 60, 43, 0.08);
   border-radius: 24px;
   box-shadow: var(--shadow-card);
 }
 
+.dark .cl-card {
+  border-color: rgba(220, 236, 214, 0.09);
+}
+
 .cl-card-sage {
   background-color: var(--bg-sage);
-  border: 1px solid var(--border-subtle);
+  border: 1px solid rgba(20, 60, 43, 0.06);
   border-radius: 24px;
+}
+
+.dark .cl-card-sage {
+  border-color: rgba(220, 236, 214, 0.08);
 }
 
 .cl-touch {

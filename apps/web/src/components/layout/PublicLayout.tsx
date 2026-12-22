@@ -32,8 +32,6 @@ export function PublicLayout({ children }: { children: React.ReactNode }) {
     { to: '/', label: translate(language, 'nav', 'home') },
     { to: '/how-it-works', label: translate(language, 'nav', 'howItWorks') },
     { to: '/impact', label: translate(language, 'nav', 'impact') },
-    { to: '/map', label: translate(language, 'nav', 'map') },
-    { to: '/innovations', label: translate(language, 'nav', 'innovations') },
     { to: '/team', label: translate(language, 'nav', 'team') },
   ];
 
@@ -51,23 +49,23 @@ export function PublicLayout({ children }: { children: React.ReactNode }) {
 
       <GlobalStatusBanners />
 
-      <header className="sticky top-0 z-40 border-b border-[var(--border-subtle)] bg-[var(--bg-canvas)]/92 backdrop-blur-md">
-        <div className="mx-auto flex max-w-7xl items-center justify-between gap-3 px-4 py-3 sm:px-6">
+      <header className="sticky top-0 z-40 border-b border-[var(--border-subtle)]/60 bg-[var(--bg-canvas)]/92 backdrop-blur-md">
+        <div className="mx-auto flex max-w-6xl items-center justify-between gap-6 px-5 py-3.5 sm:px-8">
           <Link to="/" className="shrink-0">
             <CleanLoopLogo />
           </Link>
 
-          <nav aria-label="Primary navigation" className="hidden lg:flex items-center gap-1">
+          <nav aria-label="Primary navigation" className="hidden lg:flex items-center gap-2">
             {navItems.map((item) => (
               <NavLink
                 key={item.to}
                 to={item.to}
                 end={item.to === '/'}
                 className={({ isActive }) =>
-                  `cl-touch inline-flex items-center whitespace-nowrap rounded-xl px-3 py-2 text-sm font-semibold transition-colors ${
+                  `cl-touch inline-flex items-center whitespace-nowrap rounded-full px-4 py-2 text-sm font-semibold transition-colors ${
                     isActive
                       ? 'bg-[var(--bg-sage)] text-[var(--brand-forest)]'
-                      : 'text-[var(--text-secondary)] hover:bg-[var(--bg-sage-muted)]'
+                      : 'text-[var(--text-secondary)] hover:bg-[var(--bg-sage-muted)] hover:text-[var(--brand-forest)]'
                   }`
                 }
               >
@@ -78,25 +76,25 @@ export function PublicLayout({ children }: { children: React.ReactNode }) {
               href={CLEANLOOP_V2_REPO_URL || ORIGINAL_V1_REPO_URL}
               target="_blank"
               rel="noreferrer"
-              className="cl-touch inline-flex items-center gap-1 rounded-xl px-3.5 py-2 text-sm font-semibold text-[var(--text-secondary)] hover:bg-[var(--bg-sage-muted)]"
+              className="cl-touch inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-4 py-2 text-sm font-semibold text-[var(--text-secondary)] hover:bg-[var(--bg-sage-muted)] hover:text-[var(--brand-forest)] transition-colors"
             >
               <span>{translate(language, 'nav', 'github')}</span>
               <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
             </a>
           </nav>
 
-          <div className="hidden lg:flex items-center gap-2.5">
+          <div className="hidden lg:flex items-center gap-2">
             <LanguageSwitcher />
             <ThemeToggle />
             {isSignedIn ? (
-              <Link to={dashboardPath}>
+              <Link to={dashboardPath} className="ml-1">
                 <Button size="sm">
                   {translate(language, 'nav', 'dashboard')}
                   <ArrowRight className="h-4 w-4" aria-hidden="true" />
                 </Button>
               </Link>
             ) : (
-              <Link to="/get-started">
+              <Link to="/get-started" className="ml-1">
                 <Button size="sm">
                   {translate(language, 'nav', 'getStarted')}
                   <ArrowRight className="h-4 w-4" aria-hidden="true" />
@@ -105,14 +103,14 @@ export function PublicLayout({ children }: { children: React.ReactNode }) {
             )}
           </div>
 
-          <div className="flex items-center gap-2 lg:hidden">
+          <div className="flex items-center gap-1.5 lg:hidden">
             <ThemeToggle />
             <button
               type="button"
               onClick={() => setMobileMenuOpen((v) => !v)}
               aria-expanded={mobileMenuOpen}
               aria-label="Toggle navigation menu"
-              className="cl-touch inline-flex items-center justify-center rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 cursor-pointer"
+              className="cl-touch inline-flex items-center justify-center rounded-full bg-[var(--bg-sage-muted)] px-3 cursor-pointer"
             >
               {mobileMenuOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
             </button>
@@ -139,6 +137,20 @@ export function PublicLayout({ children }: { children: React.ReactNode }) {
                   {item.label}
                 </NavLink>
               ))}
+              <Link
+                to="/map"
+                onClick={() => setMobileMenuOpen(false)}
+                className="cl-touch flex items-center rounded-xl px-4 py-2.5 text-sm font-semibold text-[var(--text-primary)]"
+              >
+                {translate(language, 'nav', 'map')}
+              </Link>
+              <Link
+                to="/innovations"
+                onClick={() => setMobileMenuOpen(false)}
+                className="cl-touch flex items-center rounded-xl px-4 py-2.5 text-sm font-semibold text-[var(--text-primary)]"
+              >
+                {translate(language, 'nav', 'innovations')}
+              </Link>
               <Link
                 to="/support"
                 onClick={() => setMobileMenuOpen(false)}
